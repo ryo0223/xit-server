@@ -1,0 +1,10 @@
+# XIT-SQR100 (Pixela, USB 06b8:106b): device access for the dedicated
+# xit-server service user.
+#
+# H1 finding (PI-SESSION-20261105.md): the originally packaged form,
+# TAG+="uaccess", did NOT make the device openable by the service on
+# DietPi (Debian 13): the node ships root:root 0664 (others read-only),
+# libusb open needs write (errno 13), and uaccess ACLs serve the seat's
+# interactive user, not a system service account. The MODE/GROUP form
+# below is what H1 verified working on the Pi.
+SUBSYSTEM=="usb", ATTR{idVendor}=="06b8", ATTR{idProduct}=="106b", MODE="0660", GROUP="xit"

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>WASM2 · LIVE MPEG-2 in the browser</title>
+<style>
+  :root {
+    --bg: #07080a;
+    --panel: #0e1014;
+    --panel2: #12151b;
+    --line: #232833;
+    --ink: #e8ecf3;
+    --dim: #8b94a6;
+    --amber: #ffb454;
+    --cyan: #6fe3ff;
+    --green: #7ee787;
+    --red: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+    background:
+      radial-gradient(1100px 500px at 50% -15%, rgba(255,180,84,.10), transparent 65%),
+      radial-gradient(900px 420px at 85% 10%, rgba(111,227,255,.06), transparent 60%),
+      var(--bg);
+  }
+  main { width: min(1240px, calc(100% - 32px)); margin: 0 auto; padding: 34px 0 60px; }
+  .kicker {
+    font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .22em; text-transform: uppercase; color: var(--amber); margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(26px, 4.4vw, 46px); line-height: 1.05; letter-spacing: -.02em;
+    margin: 0 0 12px; font-weight: 650;
+  }
+  h1 span { color: var(--amber); font-weight: 400; }
+  .sub { max-width: 860px; color: var(--dim); font-size: 15px; margin: 0 0 22px; }
+
+  .modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+  .mode {
+    font: 700 10.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .13em; text-transform: uppercase;
+    color: var(--dim); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 7px; padding: 11px 14px; cursor: pointer;
+  }
+  .mode:hover { color: var(--ink); }
+  .mode.on { color: #120c03; background: var(--amber); border-color: var(--amber); }
+  .mode-note {
+    margin-left: auto; font: 500 10.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #596274; text-align: right;
+  }
+
+  .stage-wrap {
+    border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    background: #000; box-shadow: 0 24px 70px rgba(0,0,0,.55);
+  }
+  .stage { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+  #video { display: block; width: 100%; height: 100%; object-fit: fill; background: #000; }
+  .scan {
+    position: absolute; inset: 0; pointer-events: none; opacity: .18;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,.14) 0 1px, transparent 1px 3px);
+    mix-blend-mode: overlay;
+  }
+  #start {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font: 700 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .16em; text-transform: uppercase; color: var(--amber);
+    background: rgba(7,8,10,.82); border: 1px solid var(--amber); border-radius: 8px;
+    padding: 18px 30px; cursor: pointer; backdrop-filter: blur(6px);
+    transition: background .15s, color .15s, box-shadow .15s;
+    box-shadow: 0 0 0 1px rgba(255,180,84,.12), 0 10px 40px rgba(0,0,0,.5);
+  }
+  #start:hover:not(:disabled) { background: var(--amber); color: #120c03; }
+  #start:disabled { cursor: wait; opacity: .7; }
+  .badge {
+    position: absolute; left: 14px; top: 14px;
+    font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .18em; text-transform: uppercase;
+    color: var(--dim); background: rgba(7,8,10,.72); border: 1px solid var(--line);
+    border-radius: 5px; padding: 8px 10px; backdrop-filter: blur(4px);
+  }
+  .badge.ok { color: var(--green); border-color: rgba(126,231,135,.35); }
+  .badge.warn { color: var(--amber); border-color: rgba(255,180,84,.35); }
+  .badge.bad { color: var(--red); border-color: rgba(255,107,107,.45); }
+  #mute {
+    position: absolute; right: 14px; top: 14px;
+    font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .14em; color: var(--dim); background: rgba(7,8,10,.72);
+    border: 1px solid var(--line); border-radius: 5px; padding: 8px 10px; cursor: pointer;
+  }
+  #mute:hover { color: var(--ink); }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 11px 16px;
+    border-top: 1px solid var(--line); background: var(--panel);
+    font: 500 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--dim);
+  }
+  .meta span::before { content: "▪ "; color: #3b4454; }
+
+  .now {
+    display: flex; justify-content: space-between; gap: 24px; align-items: flex-start;
+    margin-top: 14px; padding: 14px 16px 13px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+  }
+  .now-k {
+    font: 600 9.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .17em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px;
+  }
+  .now-station { font-size: 21px; font-weight: 700; line-height: 1.15; }
+  .now-title { margin-top: 5px; color: #c8d0de; font-size: 13.5px; max-width: 78ch; }
+  .now-side {
+    text-align: right; white-space: nowrap;
+    font: 500 11px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--dim);
+  }
+  #live-detail { margin-top: 5px; color: #667082; }
+
+  #error {
+    display: none; margin-top: 14px; padding: 12px 14px; border: 1px solid rgba(255,107,107,.45);
+    border-radius: 8px; background: rgba(255,107,107,.08); color: #ffc9c9;
+    font: 500 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+    gap: 10px; margin-top: 18px;
+  }
+  .card {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--line); border-radius: 10px; padding: 13px 14px 12px;
+  }
+  .card .k {
+    font: 600 9.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .16em; text-transform: uppercase; color: var(--dim); white-space: nowrap;
+  }
+  .card .v {
+    margin-top: 7px; font: 650 22px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+  }
+  .card.hero .v { color: var(--amber); }
+  .card.hero { border-color: rgba(255,180,84,.34); background: linear-gradient(180deg, rgba(255,180,84,.10), var(--panel)); }
+  .card .s { margin-top: 6px; font: 500 10px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #626c7e; }
+  .notes {
+    display: grid; grid-template-columns: 1.15fr .85fr; gap: 26px; margin-top: 30px;
+    padding-top: 22px; border-top: 1px solid var(--line);
+  }
+  .notes h2 {
+    font: 650 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .18em; text-transform: uppercase; color: var(--amber); margin: 0 0 10px;
+  }
+  .notes p, .notes li { color: var(--dim); font-size: 13px; }
+  .notes p { margin: 0 0 10px; }
+  .notes ul { margin: 0; padding-left: 18px; }
+  .notes li { margin-bottom: 6px; }
+  .notes b { color: #c8d0de; font-weight: 600; }
+  code { font: 500 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #cdd6e4; }
+  footer {
+    margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line);
+    font: 500 11px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #596274;
+    display: flex; flex-wrap: wrap; gap: 8px 18px;
+  }
+  @media (max-width: 760px) {
+    .notes { grid-template-columns: 1fr; }
+    .card .v { font-size: 19px; }
+    main { padding-top: 22px; }
+    .now { flex-direction: column; }
+    .now-side { text-align: left; }
+    .mode-note { margin-left: 0; text-align: left; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="kicker">WASM2 / live TV viewer / 2026-11-13</div>
+    <h1>LIVE TV <span>→</span> WebAssembly <span>→</span> canvas</h1>
+    <p class="sub">The :8099 page is a second viewer of the tuner’s one shared transport stream. The Wasm player fetches <code>/stream.ts</code> through the same-origin proxy, demuxes MPEG-TS and decodes MPEG-2 + AAC in the browser — no native codec, no server-side transcode, no HLS re-segmentation. Channel switching stays on the :8077 page; this page only watches.</p>
+  </header>
+
+  <div class="modes" role="group" aria-label="playback mode">
+    <button id="mode-live" class="mode on" type="button">LIVE · :8099 proxy</button>
+    <button id="mode-file" class="mode" type="button">STORED CAPTURE · demo.ts</button>
+    <span class="mode-note" id="mode-note">viewer only · channel switching stays on the :8077 page</span>
+  </div>
+
+  <section class="stage-wrap">
+    <div class="stage" id="stage">
+      <canvas id="video" width="1440" height="1080"></canvas>
+      <div class="scan"></div>
+      <button id="start" type="button">▶ Watch LIVE</button>
+      <button id="mute" type="button">MUTE</button>
+      <div class="badge" id="status">IDLE</div>
+    </div>
+    <div class="meta">
+      <span id="meta">1440×1080 · MPEG-2 · LIVE</span>
+      <span id="renderer">WebGL YUV shader</span>
+      <span id="clockSrc">clock: —</span>
+    </div>
+  </section>
+
+  <section class="now" id="now" aria-label="current station and programme">
+    <div class="now-main">
+      <div class="now-k">Now on :8099 · live</div>
+      <div class="now-station" id="now-station">—</div>
+      <div class="now-title" id="now-title">waiting for /api/live…</div>
+    </div>
+    <div class="now-side">
+      <div id="now-time">—</div>
+      <div id="now-freq">—</div>
+      <div id="live-detail">state: idle</div>
+    </div>
+  </section>
+
+  <div id="error" role="alert"></div>
+
+  <section class="stats" aria-label="live decode statistics">
+    <div class="card hero"><div class="k">Decode rate</div><div class="v" id="s-decodefps">—</div><div class="s">video, decode time only</div></div>
+    <div class="card"><div class="k">Decode time</div><div class="v" id="s-ms">—</div><div class="s">per frame, average</div></div>
+    <div class="card"><div class="k">Frames decoded</div><div class="v" id="s-decoded">0</div><div class="s">since start</div></div>
+    <div class="card"><div class="k">Frames dropped</div><div class="v" id="s-drop">0</div><div class="s">late + live-edge</div></div>
+    <div class="card"><div class="k">Displayed</div><div class="v" id="s-disp">0 fps</div><div class="s">canvas updates / s</div></div>
+    <div class="card"><div class="k">A/V drift</div><div class="v" id="s-drift">—</div><div class="s">video pts − clock</div></div>
+    <div class="card"><div class="k">Video queue</div><div class="v" id="s-queue">0</div><div class="s">decoded frames ready</div></div>
+    <div class="card"><div class="k">Audio buffer</div><div class="v" id="s-audio">0.00 s</div><div class="s">scheduled ahead</div></div>
+    <div class="card"><div class="k">Input queue</div><div class="v" id="s-inqueue">—</div><div class="s">worker TS backlog</div></div>
+    <div class="card"><div class="k">Stream input</div><div class="v" id="s-input">—</div><div class="s">from :8077 /stream.ts</div></div>
+    <div class="card"><div class="k">Live resets</div><div class="v" id="s-resync">—</div><div class="s">reconnects / page resyncs</div></div>
+    <div class="card"><div class="k">Audio</div><div class="v" id="s-audiofmt" style="font-size:15px">—</div><div class="s">decoded by the same core</div></div>
+    <div class="card"><div class="k">Media clock</div><div class="v" id="s-clock">0.00 s</div><div class="s">master timeline</div></div>
+  </section>
+
+  <section class="notes">
+    <div>
+      <h2>What is running</h2>
+      <p><b>Decoder:</b> FFmpeg 6.1.2’s <code>mpeg2video</code> and <code>aac</code> decoders plus <code>libavcodec</code>/<code>libavutil</code>, compiled to a single-threaded WebAssembly module with Emscripten. No pthreads, no SharedArrayBuffer, so the page needs no COOP/COEP headers.</p>
+      <p><b>Proxy:</b> <code>serve8099.py</code> serves this directory and copies <code>GET /stream.ts</code> from <code>127.0.0.1:8077</code> as a chunked stream, byte for byte, with no buffering and no caching. <code>/api/status</code> and <code>/api/live</code> are proxied read-only for the station strip. Every other path is 404, and the proxy never calls a tune, scan or stream start-stop endpoint.</p>
+      <p><b>Live ingest:</b> the worker keeps reading the response into a bounded transport-stream queue and decodes on the page’s demand. The queue is what lets the picture stay at the live edge instead of accumulating delay when the renderer is briefly busy.</p>
+    </div>
+    <div>
+      <h2>Live-edge &amp; sync</h2>
+      <ul>
+        <li><b>Bounded input:</b> if the undecoded TS queue grows past 5 MB (about 1.3 s at this 30 Mbit/s mux), the worker aborts the response, discards the backlog and reconnects for a fresh live edge. The page drops stale frames and re-anchors its clock.</li>
+        <li><b>Clock:</b> the Web Audio timeline is master. Audio is scheduled ~0.2 s ahead; if it drifts more than 1 s ahead in LIVE mode it is cut and re-anchored. Late video frames are dropped, never played late.</li>
+        <li><b>PTS:</b> the 33-bit 90 kHz broadcast PTS is rebased into the 32-bit C facade, so a long live run does not wrap. A >4 s PTS jump triggers a resync.</li>
+        <li><b>Interlacing:</b> this 1440×1080 feed is field-coded 1080i. FFmpeg returns full frames and the page weaves them; no motion-adaptive deinterlacer is claimed.</li>
+        <li><b>No stream:</b> if <code>/stream.ts</code> answers 409 <code>stream_not_started</code>, the page says so and retries; it never starts the stream itself.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <span>LIVE · shared TS from 127.0.0.1:8077/stream.ts</span>
+    <span>stored mode: demo.ts · 32.0 s · 800 frames · 49.9 MB</span>
+    <span>first load 0.91 MB raw / 0.36 MB gzip</span>
+    <span>FFmpeg is LGPL-2.1-or-later; its sources are fetched at build time (see the NOTICE file at the repository root)</span>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

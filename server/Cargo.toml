@@ -1,0 +1,7 @@
+# Step 2 Rust workspace (PLAN-STEP2.md sections 2.1 and 3.4).
+#
+# Zero third-party crates: both members are local path crates. The only native
+# code is the C tree the xit-sys build script drives with CMake.
+[workspace]
+members = ["xit-sys", "xit-server"]
+resolver = "2"

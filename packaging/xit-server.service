@@ -1,0 +1,30 @@
+# xit-server — XIT-SQR100 networked tuner (Step 2).
+# Status: unverified until H1 (see PLAN-STEP2.md S18) — this unit has not
+# yet run on the target hardware; H1 records what the install actually
+# required.
+#
+# Install (Raspberry Pi OS, aarch64):
+#   sudo useradd --system --no-create-home --shell /usr/sbin/nologin xit
+#   sudo install -m 0755 xit-server /usr/local/bin/xit-server
+#   sudo install -m 0644 packaging/xit-server.service /etc/systemd/system/
+#   sudo install -m 0644 packaging/99-xit-sqr100.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+#   sudo systemctl daemon-reload && sudo systemctl enable --now xit-server
+#
+# The service listens on 0.0.0.0:8077. Step 2 has NO authentication and
+# NO TLS (PLAN-STEP2.md Q9): keep the port on a trusted home network.
+
+[Unit]
+Description=XIT-SQR100 networked tuner server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/xit-server --backend libusb --listen 0.0.0.0:8077
+User=xit
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

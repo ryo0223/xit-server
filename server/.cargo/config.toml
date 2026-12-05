@@ -1,0 +1,10 @@
+# Cross-build configuration for the Step 2 server.
+#
+# The aarch64 target is the recorded Q2 decision (Raspberry Pi OS is
+# 64-bit; PLAN-STEP2.md S19). The linker is the Debian/Ubuntu cross
+# gcc; the C side of the same build is driven by xit-sys/build.rs with
+# XIT_CMAKE_TOOLCHAIN=toolchain-aarch64.cmake and XIT_LIBUSB=ON — see
+# README.md, "Cross", for the full command and host prerequisites.
+
+[target.aarch64-unknown-linux-gnu]
+linker = "aarch64-linux-gnu-gcc"

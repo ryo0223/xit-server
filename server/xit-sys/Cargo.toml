@@ -1,0 +1,6 @@
+[package]
+name = "xit-sys"
+version = "0.2.0"
+edition = "2021"
+publish = false
+description = "Hand-written Rust bindings for the frozen XIT-SQR100 C ABI"

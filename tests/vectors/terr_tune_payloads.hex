@@ -1,0 +1,9 @@
+# Terrestrial tune field vectors.
+#   <freq_hz>  <expected 24-bit field value (hex)>   <channel>
+# The field value is the frequency in kHz; on the wire it is stored
+# little-endian (e.g. 473142 kHz = 0x073836 -> bytes 36 38 07).
+# Source: docs/XIT-SQR100-usb-analysis.md section 8.1 (verified there against the
+# Japanese channel plan and against the 146 channel_scan tune records).
+473142000  073836   UHF 13
+515142000  07dc46   UHF 20
+767142000  0bb4a6   UHF 62

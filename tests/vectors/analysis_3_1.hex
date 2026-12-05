@@ -1,0 +1,10 @@
+# Documentary frame vectors - docs/XIT-SQR100-usb-analysis.md section 3.1,
+# quoted exactly. Do not paraphrase or "fix" these bytes.
+#
+# The IN rows are parsed with the CAPTURE layout [len][seq][status][payload][cs],
+# per SESSION-DIGEST 3.2 and REVIEW-ARCH section 8 (the analysis table is stale).
+# The first two OUT rows also pin the checksum.
+out 0b00009a01020000496df6b5
+in 059a00a8bdff
+out 0a002b430203cc0000b906
+in 044300bcff

@@ -1,0 +1,2624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="XIT TV">
+<meta name="theme-color" content="#07080a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>XIT TV</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #07080a; --panel: #0e1014; --panel2: #12151b; --line: #232833;
+    --ink: #e8ecf3; --dim: #9aa3b5; --amber: #ffb454; --green: #7ee787; --red: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: rgba(255,180,84,.28); color: var(--ink); }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: ui-sans-serif, system-ui, sans-serif; scrollbar-color: var(--line) var(--bg); }
+  main { width: min(1240px, calc(100% - 28px)); margin: 0 auto; padding: 22px 0 48px; }
+  @media (display-mode: standalone) {
+    main { padding-top: max(22px, env(safe-area-inset-top, 0px)); }
+  }
+  .page-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 14px; }
+  h1 { font-size: clamp(21px, 2.6vw, 28px); line-height: 1.2; letter-spacing: -0.015em; margin: 0; }
+  h1 span { color: var(--amber); font-weight: 400; }
+  #renderer { font: 500 11.5px/1.3 ui-monospace, monospace; color: var(--dim); }
+  .modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+  .mode { min-height: 44px; font: 700 11.5px/1 ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; cursor: pointer; transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+  .mode:hover { color: var(--ink); border-color: #363e4f; }
+  .mode.active { color: var(--amber); border-color: rgba(255,180,84,.65); background: rgba(255,180,84,.08); }
+  .cc-offset { min-height: 44px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 700 11.5px/1 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; max-width: 100%; }
+  .cc-offset button { font: 700 14px/1 ui-monospace, monospace; color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; width: 44px; height: 44px; cursor: pointer; padding: 0; transition: border-color 150ms ease, color 150ms ease; }
+  .cc-offset button:hover { border-color: var(--amber); color: var(--amber); }
+  .cc-offset input[type=range] { width: 88px; height: 44px; min-height: 44px; accent-color: var(--amber); cursor: pointer; margin: 0; }
+  .cc-offset .cc-offset-val { min-width: 44px; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .buf-seg { min-height: 44px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 700 11.5px/1 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; max-width: 100%; }
+  .buf-seg-label { padding: 0 4px 0 2px; }
+  .buf-seg-btns { display: inline-flex; gap: 4px; }
+  .buf-seg-btn { min-height: 44px; min-width: 64px; font: 700 11.5px/1 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 0 12px; cursor: pointer; transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+  .buf-seg-btn:hover { color: var(--ink); border-color: #363e4f; }
+  .buf-seg-btn.active { color: var(--amber); border-color: rgba(255,180,84,.65); background: rgba(255,180,84,.12); }
+  .stage-wrap { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #000; }
+  .stage { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+  #video { display: block; width: 100%; height: 100%; object-fit: fill; background: #000; }
+  #cc-overlay { position: absolute; left: 50%; bottom: 5.5%; transform: translateX(-50%); max-width: 86%; padding: 0.35em 0.72em; border-radius: 6px; background: rgba(0,0,0,0.72); color: #fff; font: 600 var(--cc-font-size, 22px)/1.38 "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", ui-sans-serif, system-ui, sans-serif; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,0.85); pointer-events: none; z-index: 5; white-space: pre-wrap; }
+  #cc-overlay[hidden] { display: none; }
+  #start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 48px; font: 700 13px/1 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); background: rgba(7,8,10,.86); border: 1px solid var(--amber); border-radius: 8px; padding: 16px 28px; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+  #start:hover { background: var(--amber); color: #120c03; }
+  .badge { position: absolute; left: 12px; top: 12px; font: 700 11px/1 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); background: rgba(7,8,10,.78); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  .badge.ok { color: var(--green); border-color: rgba(126,231,135,.35); }
+  .badge.warn { color: var(--amber); border-color: rgba(255,180,84,.35); }
+  .badge.bad { color: var(--red); border-color: rgba(255,107,107,.45); }
+  #mute { position: absolute; right: 12px; top: 12px; min-height: 40px; min-width: 56px; font: 700 11px/1 ui-monospace, monospace; letter-spacing: .12em; color: var(--dim); background: rgba(7,8,10,.78); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: color 150ms ease, border-color 150ms ease; }
+  #mute:hover { color: var(--ink); border-color: #363e4f; }
+  #fs-exit { display: none; position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: max(64px, calc(env(safe-area-inset-top, 0px) + 56px)); min-width: 44px; min-height: 44px; align-items: center; gap: 6px; padding: 8px 12px; font: 700 11px/1 ui-monospace, monospace; letter-spacing: .12em; color: var(--ink); background: rgba(7,8,10,.86); border: 1px solid var(--amber); border-radius: 6px; cursor: pointer; z-index: 6; }
+  .stage.pseudo-fs #fs-exit { display: inline-flex; }
+  .meta { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--panel); font: 500 11.5px/1.4 ui-monospace, monospace; color: var(--dim); }
+  #settings-toggle { flex: none; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--dim); cursor: pointer; transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+  #settings-toggle:hover, #settings-toggle[aria-expanded="true"] { color: var(--amber); border-color: rgba(255,180,84,.65); background: rgba(255,180,84,.08); }
+  #player-settings { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+  #player-settings[hidden] { display: none; }
+  .settings-grid { display: grid; grid-template-columns: 1fr; }
+  .settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
+  .settings-row:first-child { border-top: none; padding-top: 0; }
+  .settings-row:last-child { padding-bottom: 0; }
+  @media (min-width: 820px) {
+    .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+    .settings-row:nth-child(2) { border-top: none; padding-top: 0; }
+    .settings-row:nth-last-child(2) { padding-bottom: 0; }
+  }
+  .probe-note { font: 500 11.5px/1.3 ui-monospace, monospace; color: var(--dim); }
+  .section-h { margin: 20px 0 8px; font: 700 11.5px/1.2 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--amber); }
+  .now-station-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+  .now-station { font-size: 20px; font-weight: 700; line-height: 1.25; }
+  .tune-status { font: 600 12px/1.3 ui-monospace, monospace; color: var(--amber); }
+  .tune-status[hidden] { display: none; }
+  .now-title { margin-top: 4px; color: #d3dae6; font-size: 14px; line-height: 1.4; }
+  #now-detail { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-start; margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+  #now-detail-thumb { flex: none; width: 14rem; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #07080a; border: 1px solid var(--line); }
+  #now-detail-thumb[hidden] { display: none; }
+  #now-detail-text { flex: 1 1 16rem; min-width: 0; }
+  #now-detail-desc { margin: 8px 0 0; color: #c8d0de; font-size: 13.5px; line-height: 1.5; max-width: 72ch; white-space: pre-line; }
+  #now-detail-long-wrap { margin-top: 6px; color: var(--dim); font-size: 13px; }
+  #now-detail-long-wrap summary { cursor: pointer; color: var(--amber); min-height: 44px; display: inline-flex; align-items: center; padding: 6px 0; }
+  #now-detail-long { margin: 4px 0 0; line-height: 1.5; max-width: 72ch; white-space: pre-line; color: #b5bfd0; }
+  #channel-list-wrap { margin-top: 18px; }
+  #band-pills { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; background: var(--bg); }
+  #band-pills[hidden] { display: none; }
+  .band-pill { min-height: 44px; padding: 10px 16px; font: 700 12px/1 ui-monospace, monospace; letter-spacing: .06em; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease; }
+  .band-pill:hover { border-color: var(--amber); color: var(--amber); }
+  #channel-list { display: flex; flex-direction: column; gap: 6px; }
+  .ch-row { scroll-margin-top: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 46px; padding: 10px 14px; text-align: left; background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font: inherit; transition: border-color 150ms ease, background-color 150ms ease; }
+  .ch-row:hover { border-color: #363e4f; }
+  .ch-row.active { border-color: rgba(255,180,84,.7); background: rgba(255,180,84,.08); }
+  .ch-row.active .ch-name { color: var(--amber); }
+  /* [RECLOCK] A recording owns the tuner: every channel row is visibly locked. */
+  .ch-row.tuner-locked { border-color: rgba(255,107,107,.42); }
+  .ch-row .rec-lock { flex: none; padding: 2px 6px; border-radius: 4px; font: 700 9px/1 ui-monospace, monospace; letter-spacing: .06em; color: #1a0505; background: var(--red); }
+  .ch-row.tuner-locked .ch-row-hint { color: var(--red); }
+  .ch-row.busy { opacity: 0.6; cursor: wait; }
+  .ch-name { font-weight: 700; font-size: 14px; flex: 0 0 auto; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ch-title { font-size: 13px; color: var(--dim); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  #error { display: none; margin-top: 14px; padding: 12px 14px; border: 1px solid rgba(255,107,107,.45); border-radius: 8px; background: rgba(255,107,107,.08); color: #ffc9c9; font: 500 12.5px/1.5 ui-monospace, monospace; }
+  .diag-wrap { margin-top: 20px; }
+  .diag-summary { min-height: 44px; display: inline-flex; align-items: center; padding: 8px 4px; cursor: pointer; font: 700 11.5px/1.2 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  .diag-summary:hover { color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-top: 10px; }
+  .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 13px 14px; }
+  .card .k { font: 600 11px/1.25 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  .card .v { margin-top: 7px; font: 650 18px/1.2 ui-monospace, monospace; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .card.hero .v { color: var(--amber); }
+  :is(.mode, .band-pill, .ch-row, #start, #mute, #fs-exit, #settings-toggle, .cc-offset button, .buf-seg-btn, summary, input[type=range]):focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  @media (max-width: 600px) {
+    main { width: calc(100% - 20px); padding: 16px 0 36px; }
+    #now-detail-thumb { width: 100%; }
+    .ch-row { flex-direction: column; align-items: flex-start; gap: 3px; padding: 11px 14px; }
+    .ch-name { max-width: 100%; }
+    .ch-title { max-width: 100%; text-align: left; }
+    #mute { min-height: 44px; }
+  }
+  .stage:fullscreen { background: #000; display: flex; align-items: center; justify-content: center; }
+  .stage:fullscreen canvas { width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); max-width: 100%; max-height: 100%; }
+  .stage.pseudo-fs { position: fixed; inset: 0; width: 100vw; width: 100dvw; height: 100vh; height: 100dvh; aspect-ratio: auto; z-index: 9999; background: #000; display: flex; align-items: center; justify-content: center; }
+  .stage.pseudo-fs #video { flex: none; width: min(100vw, calc(100vh * 16 / 9)); width: min(100dvw, calc(100dvh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); height: min(100dvh, calc(100dvw * 9 / 16)); max-width: 100%; max-height: 100%; object-fit: fill; }
+  html.pseudo-fs-on, body.pseudo-fs-on { overflow: hidden; height: 100%; }
+  body.pseudo-fs-on .stage-wrap { overflow: visible; border-radius: 0; border-color: transparent; }
+
+  /* [EPG] 番組表 shelf: the SETTINGS disclosure pattern, plus a horizontally
+     scrollable grid. 44 px targets, the design language's amber accent. */
+  #guide-toggle[aria-expanded="true"], #rec-toggle[aria-expanded="true"] { color: var(--amber); border-color: rgba(255,180,84,.65); background: rgba(255,180,84,.08); }
+  #guide-view, #rec-view { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+  #guide-view[hidden], #rec-view[hidden] { display: none; }
+  .guide-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+  .guide-head h2 { margin: 0; }
+  .guide-note { font: 500 11.5px/1.4 ui-monospace, monospace; color: var(--dim); }
+  .guide-note.warn { color: var(--amber); }
+  #guide-band-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+  #guide-band-pills[hidden] { display: none; }
+  #guide-band-pills .band-pill { min-height: 36px; padding: 8px 14px; }
+  .guide-scroll { overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overscroll-behavior-x: contain; }
+  .guide-inner { position: relative; min-height: 96px; }
+  .guide-ruler { position: absolute; top: 0; height: 26px; border-bottom: 1px solid var(--line); }
+  .guide-tick { position: absolute; top: 0; height: 26px; padding-left: 4px; border-left: 1px solid var(--line); font: 500 10.5px/26px ui-monospace, monospace; color: var(--dim); white-space: nowrap; }
+  .guide-tick.major { color: var(--ink); border-left-color: #363e4f; }
+  .guide-rows { position: relative; margin-top: 26px; }
+  .guide-row { display: flex; align-items: stretch; height: 62px; border-top: 1px solid var(--line); }
+  .guide-row:first-child { border-top: none; }
+  .guide-label { position: sticky; left: 0; z-index: 2; flex: none; width: 132px; padding: 6px 8px; background: var(--panel); border-right: 1px solid var(--line); overflow: hidden; }
+  .guide-ch { display: block; width: 100%; min-height: 32px; text-align: left; font: 700 11.5px/1.3 ui-sans-serif, system-ui, sans-serif; color: var(--ink); background: transparent; border: 0; padding: 2px 0; cursor: pointer; }
+  .guide-ch:hover { color: var(--amber); }
+  .guide-ch[disabled] { cursor: default; color: var(--dim); }
+  .guide-cov { display: block; font: 500 10px/1.3 ui-monospace, monospace; color: var(--dim); }
+  .guide-track { position: relative; flex: none; height: 62px; }
+  .guide-nodata { position: absolute; left: 10px; top: 20px; font: 500 11px/1.3 ui-monospace, monospace; color: var(--dim); }
+  .guide-block { position: absolute; top: 7px; height: 48px; min-width: 24px; padding: 4px 5px; overflow: hidden; text-align: left; color: var(--ink); background: #1b202a; border: 1px solid #39414f; border-radius: 6px; cursor: pointer; }
+  .guide-block:hover { border-color: #5a6478; background: #232a36; }
+  .guide-title { display: block; font: 600 11px/1.25 ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .guide-time { display: block; font: 500 9.5px/1.3 ui-monospace, monospace; color: var(--dim); white-space: nowrap; }
+  .guide-block.reserved { border-color: var(--amber); box-shadow: inset 0 0 0 1px rgba(255,180,84,.55); }
+  .guide-block.recording { border-color: var(--red); background: rgba(255,107,107,.16); box-shadow: inset 0 0 0 1px rgba(255,107,107,.6); }
+  .guide-block .rec-mark { position: absolute; top: 0; right: 0; z-index: 1; padding: 2px 3px; border-radius: 0 5px 0 5px; font: 700 8.5px/1 ui-monospace, monospace; letter-spacing: .06em; color: #120c03; background: var(--amber); pointer-events: none; }
+  .guide-block.recording .rec-mark { color: #1a0505; background: var(--red); animation: recPulse 1.4s ease-in-out infinite; }
+  @keyframes recPulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+  .guide-now { position: absolute; top: 26px; bottom: 0; width: 2px; background: var(--amber); box-shadow: 0 0 0 1px rgba(255,180,84,.25); pointer-events: none; z-index: 1; }
+  .guide-empty { padding: 18px; border: 1px dashed var(--line); border-radius: 8px; color: var(--dim); font: 500 12px/1.5 ui-monospace, monospace; }
+  .guide-empty[hidden], .guide-scroll[hidden] { display: none; }
+  #guide-modal { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.62); }
+  #guide-modal[hidden] { display: none; }
+  #guide-modal-panel { width: min(520px, 100%); max-height: min(80dvh, 640px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; outline: none; }
+  #guide-modal-panel h3 { margin: 0 0 4px; font-size: 16px; }
+  #gd-lock { margin-top: 8px; color: var(--red); }
+  #gd-lock[hidden], #gd-watch[hidden] { display: none; }
+  @media (max-width: 560px) {
+    #guide-modal { align-items: flex-end; padding: 0; }
+    #guide-modal-panel { width: 100%; max-height: 85dvh; border-radius: 12px 12px 0 0; border-bottom: 0; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+  }
+  .guide-long { color: var(--dim); }
+  .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+  /* [CMINC] Per-recording CM choice: two small mode buttons, the same control
+     language as the band pills and actions. No new colour or shape. */
+  .cm-policy { display: flex; align-items: center; gap: 6px; }
+  .cm-policy .mode { min-height: 36px; padding: 8px 10px; }
+  .cm-policy .mode[aria-pressed="true"] { color: var(--amber); border-color: rgba(255,180,84,.65); background: rgba(255,180,84,.08); }
+  .rec-cm { font: 600 10px/1.3 ui-monospace, monospace; color: var(--dim); }
+  .rec-cm.kept { color: var(--amber); }
+  .rec-list { display: grid; gap: 8px; margin-top: 8px; }
+  .rec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .rec-badge { flex: none; padding: 4px 7px; border-radius: 5px; font: 700 9.5px/1 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); border: 1px solid var(--line); }
+  .rec-badge.ready { color: var(--green); border-color: rgba(126,231,135,.4); }
+  .rec-badge.reserved, .rec-badge.recorded, .rec-badge.converting { color: var(--amber); border-color: rgba(255,180,84,.5); }
+  .rec-badge.recording, .rec-badge.conflict, .rec-badge.interrupted, .rec-badge.disk_full { color: var(--red); border-color: rgba(255,107,107,.5); }
+  .rec-badge.missed, .rec-badge.conversion_failed { color: var(--dim); border-color: var(--line); }
+  .rec-title { font: 600 12.5px/1.3 ui-sans-serif, system-ui, sans-serif; }
+  .rec-meta { font: 500 10.5px/1.3 ui-monospace, monospace; color: var(--dim); }
+  .rec-reason { flex-basis: 100%; font: 500 10.5px/1.4 ui-monospace, monospace; color: var(--amber); }
+  .rec-actions { display: flex; gap: 6px; margin-left: auto; }
+  .rec-actions .mode { min-height: 44px; padding: 8px 12px; }
+  .rec-group { margin-top: 14px; }
+  .rec-group-h { margin: 0 0 6px; font: 700 11px/1.2 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <div class="page-head">
+    <h1>MPEG-2 Broadcast Player <span>MT + Rust</span></h1>
+    <span id="renderer">Loading…</span>
+  </div>
+  <div class="modes">
+    <button class="mode" id="cc-toggle" type="button" aria-pressed="false">CC: OFF</button>
+    <button class="mode" id="fs-toggle" type="button">FULLSCREEN</button>
+    <button class="mode" id="guide-toggle" type="button" aria-expanded="false" aria-controls="guide-view">番組表</button>
+    <button class="mode" id="rec-toggle" type="button" aria-expanded="false" aria-controls="rec-view">録画</button>
+  </div>
+  <div class="stage-wrap">
+    <div class="stage">
+      <canvas id="video" width="1440" height="1080"></canvas>
+      <div id="cc-overlay" aria-live="polite" hidden></div>
+      <div class="badge" id="status">IDLE</div>
+      <button id="mute" type="button">MUTE</button>
+      <button id="fs-exit" type="button" aria-label="Exit fullscreen"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>EXIT</button>
+      <button id="start" type="button">Start MT Player</button>
+    </div>
+    <div class="meta">
+      <span id="meta">Waiting for stream…</span>
+      <button type="button" id="settings-toggle" aria-label="Player settings" aria-expanded="false" aria-controls="player-settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.42 1.09H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    </div>
+  </div>
+  <section id="player-settings" hidden aria-label="Player settings">
+    <h2 class="section-h" style="margin:0 0 10px">Player settings</h2>
+    <div class="settings-grid">
+      <div class="settings-row">
+        <button class="mode" id="mode-live">Live (/stream.ts)</button>
+        <button class="mode" id="mode-file">File test</button>
+      </div>
+      <div class="settings-row">
+        <button class="mode" id="res-toggle" type="button">Res: HD (1440×1080)</button>
+        <button class="mode" id="sr-toggle" type="button" aria-pressed="false">SR: OFF</button>
+      </div>
+      <div class="settings-row">
+        <div class="cc-offset" title="Caption time offset (-3.0 to +3.0s; negative pulls captions earlier)">
+          <span>CC offset</span>
+          <button type="button" id="cc-offset-dec" aria-label="Decrease CC offset">−</button>
+          <input id="cc-offset" type="range" min="-3" max="3" step="0.5" value="0" aria-label="CC offset seconds">
+          <button type="button" id="cc-offset-inc" aria-label="Increase CC offset">+</button>
+          <span class="cc-offset-val" id="cc-offset-val">0.0s</span>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="buf-seg" role="group" aria-label="Buffer preset">
+          <span class="buf-seg-label">Buffer</span>
+          <div class="buf-seg-btns">
+            <button type="button" class="buf-seg-btn" id="buf-small" data-buffer="small" aria-pressed="false">Small</button>
+            <button type="button" class="buf-seg-btn" id="buf-medium" data-buffer="medium" aria-pressed="false">Medium</button>
+            <button type="button" class="buf-seg-btn" id="buf-big" data-buffer="big" aria-pressed="false">Big</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-row">
+        <button class="mode" id="probe-dl" type="button" title="Download drop-probe.json">PROBE</button>
+        <span class="probe-note">drop-probe.json</span>
+      </div>
+    </div>
+  </section>
+  <section id="guide-view" hidden aria-label="番組表 (programme guide)">
+    <div class="guide-head">
+      <h2 class="section-h" style="margin:0">番組表</h2>
+      <span id="guide-status" class="guide-note" aria-live="polite"></span>
+      <button class="mode" id="guide-show-empty" type="button" aria-pressed="false">空のチャンネルも表示</button>
+      <button class="mode" id="guide-close" type="button" style="margin-left:auto">閉じる</button>
+    </div>
+    <div id="guide-band-pills" hidden></div>
+    <div id="guide-empty" class="guide-empty" hidden>番組表データがまだありません。サーバーが EIT の番組表を取り込むと、ここに表示されます。</div>
+    <div id="guide-filter-empty" class="guide-empty" hidden>番組表データがあるチャンネルがありません。「空のチャンネルも表示」をオンにすると、データ未取得のチャンネルも表示されます。</div>
+    <div id="guide-scroll" class="guide-scroll">
+      <div id="guide-inner" class="guide-inner">
+        <div id="guide-ruler" class="guide-ruler"></div>
+        <div id="guide-rows" class="guide-rows"></div>
+        <div id="guide-now" class="guide-now" hidden></div>
+      </div>
+    </div>
+  </section>
+  <div id="guide-modal" hidden>
+    <div id="guide-modal-panel" role="dialog" aria-modal="true" aria-labelledby="gd-title" tabindex="-1">
+      <div style="display:flex;align-items:flex-start;gap:10px">
+        <h3 id="gd-title">—</h3>
+        <button class="mode" id="gd-close" type="button" aria-label="Close programme detail" style="margin-left:auto;min-width:44px;min-height:44px;padding:8px">✕</button>
+      </div>
+      <div id="gd-station" class="guide-note"></div>
+      <div id="gd-time" class="guide-note"></div>
+      <p id="gd-desc" hidden></p>
+      <p id="gd-long" class="guide-long" hidden></p>
+      <div class="detail-actions">
+        <button class="mode" id="gd-watch" type="button" hidden>今すぐ視聴</button>
+        <div class="cm-policy" role="group" aria-label="コマーシャル (CM)">
+          <span class="guide-note">CM</span>
+          <button class="mode" id="gd-cm-cut" type="button" aria-pressed="true">カット</button>
+          <button class="mode" id="gd-cm-keep" type="button" aria-pressed="false">そのまま</button>
+        </div>
+        <button class="mode" id="gd-record" type="button">録画予約</button>
+        <span id="gd-state" class="guide-note"></span>
+      </div>
+      <div id="gd-lock" class="guide-note" role="status" aria-live="polite" hidden></div>
+    </div>
+  </div>
+  <section id="rec-view" hidden aria-label="録画 (recordings)">
+    <div class="guide-head">
+      <h2 class="section-h" style="margin:0">録画</h2>
+      <span id="rec-status" class="guide-note" aria-live="polite"></span>
+      <button class="mode" id="rec-close" type="button" style="margin-left:auto">閉じる</button>
+    </div>
+    <div class="rec-group" id="rec-group-reserved">
+      <h3 class="rec-group-h">予約</h3>
+      <div id="rec-list-reserved" class="rec-list"></div>
+      <div id="rec-empty-reserved" class="guide-note">予約はありません。</div>
+    </div>
+    <div class="rec-group" id="rec-group-active">
+      <h3 class="rec-group-h">録画中・変換中</h3>
+      <div id="rec-list-active" class="rec-list"></div>
+      <div id="rec-empty-active" class="guide-note">録画中・変換中の番組はありません。</div>
+    </div>
+    <div class="rec-group" id="rec-group-library">
+      <h3 class="rec-group-h">ライブラリ</h3>
+      <div id="rec-list-library" class="rec-list"></div>
+      <div id="rec-empty-library" class="guide-note">ライブラリに録画はありません。</div>
+    </div>
+  </section>
+
+  <section id="now-detail" aria-label="Now playing">
+    <img id="now-detail-thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Programme thumbnail" hidden>
+    <div id="now-detail-text">
+      <div class="section-h" style="margin:0 0 6px">Now Playing</div>
+      <div class="now-station-row">
+        <div class="now-station" id="now-station">—</div>
+        <span class="tune-status" id="tune-status" aria-live="polite" hidden></span>
+      </div>
+      <div class="now-title" id="now-title">—</div>
+      <p id="now-detail-desc" hidden></p>
+      <details id="now-detail-long-wrap" hidden>
+        <summary>More about this programme</summary>
+        <p id="now-detail-long"></p>
+      </details>
+    </div>
+  </section>
+  <div id="error"></div>
+  <section id="channel-list-wrap" aria-label="Channels">
+    <h2 class="section-h">Channels</h2>
+    <div id="band-pills" hidden></div>
+    <div id="channel-list"></div>
+  </section>
+  <details id="diag-details" class="diag-wrap">
+    <summary class="diag-summary">Player diagnostics</summary>
+    <div class="stats">
+      <div class="card hero"><div class="k">Display FPS</div><div class="v" id="s-fps">0.0</div></div>
+      <div class="card"><div class="k">Decode FPS</div><div class="v" id="s-decodefps">0</div></div>
+      <div class="card"><div class="k">Decoded</div><div class="v" id="s-decoded">0</div></div>
+      <div class="card"><div class="k">Displayed</div><div class="v" id="s-displayed">0</div></div>
+      <div class="card"><div class="k">Dropped</div><div class="v" id="s-dropped">0</div></div>
+      <div class="card"><div class="k">Audio Underruns</div><div class="v" id="s-underruns">0</div></div>
+      <div class="card"><div class="k">Resyncs</div><div class="v" id="s-resyncs">0</div></div>
+      <div class="card"><div class="k">Buffer</div><div class="v" id="s-buffer">0.0s</div></div>
+      <div class="card"><div class="k">Delay</div><div class="v" id="s-delay">0.0s</div></div>
+      <div class="card"><div class="k">Audio Path</div><div class="v" id="s-audiopath">—</div></div>
+      <div class="card"><div class="k">Resolution</div><div class="v" id="s-res">hd</div></div>
+      <div class="card"><div class="k">First Frame</div><div class="v" id="s-ttff">—</div></div>
+      <div class="card"><div class="k">Tick</div><div class="v" id="s-tick">0/s max gap 0 ms</div></div>
+    </div>
+  </details>
+</main>
+<script type="module">
+  let _rawPlayerStats = {};
+  const CC_OFFSET_STORAGE_KEY = 'wasm_cc_offset_sec';
+  function clampCcOffset(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 0;
+    const clamped = Math.max(-3, Math.min(3, n));
+    return Math.round(clamped * 2) / 2;
+  }
+  let initialCcOffset = 0;
+  try {
+    const saved = localStorage.getItem(CC_OFFSET_STORAGE_KEY);
+    if (saved !== null) initialCcOffset = clampCcOffset(saved);
+  } catch (_err) {}
+
+  const _capState = {
+    captionsOn: false,
+    cuesReceived: 0,
+    cueShown: null,
+    captionSyncErrMs: null,
+    captionOffsetSec: initialCcOffset,
+  };
+  const _glState = { glRenderer: null, webglContextLost: 0 };
+  try {
+    const probeCanvas = document.createElement('canvas');
+    const gl = probeCanvas.getContext('webgl') || probeCanvas.getContext('experimental-webgl');
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext) _glState.glRenderer = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || null;
+      const loseExt = gl.getExtension('WEBGL_lose_context');
+      if (loseExt) loseExt.loseContext();
+    }
+  } catch (_err) {}
+  const _videoEl = document.getElementById('video');
+  if (_videoEl) {
+    _videoEl.addEventListener('webglcontextlost', () => { _glState.webglContextLost += 1; });
+  }
+
+  Object.defineProperty(window, '__playerStats', {
+    configurable: true,
+    enumerable: true,
+    get() {
+      const sr = window.__srWebGpu;
+      const srExtra = sr && sr.active
+        ? { srGpuFrames: sr.gpuFrames, srAvgGpuMs: sr.avgGpuMs, srLastGpuMs: sr.lastGpuMs }
+        : {};
+      const out = Object.assign({}, _rawPlayerStats, _capState, _glState, { hasFocus: document.hasFocus() }, srExtra);
+      const getTraces = window.__getPlayerTraces;
+      if (typeof getTraces === 'function') {
+        Object.defineProperties(out, {
+          clockTrace: { enumerable: true, get() { return getTraces().clockTrace || []; } },
+          arrivals: { enumerable: true, get() { return getTraces().arrivals || []; } },
+          dropEvents: { enumerable: true, get() { return getTraces().dropEvents || []; } },
+        });
+      }
+      return out;
+    },
+    set(val) {
+      _rawPlayerStats = val || {};
+    },
+  });
+
+  (() => {
+    const ccToggle = document.getElementById('cc-toggle');
+    const ccOverlay = document.getElementById('cc-overlay');
+    const ccOffsetInput = document.getElementById('cc-offset');
+    const ccOffsetVal = document.getElementById('cc-offset-val');
+    const ccOffsetDec = document.getElementById('cc-offset-dec');
+    const ccOffsetInc = document.getElementById('cc-offset-inc');
+    const stageEl = document.querySelector('.stage');
+    if (stageEl && typeof ResizeObserver !== 'undefined') {
+      const updateSize = (w) => {
+        if (w > 0) {
+          const px = Math.max(13, Math.min(36, Math.round(w * 0.028)));
+          stageEl.style.setProperty('--cc-font-size', px + 'px');
+        }
+      };
+      updateSize(stageEl.getBoundingClientRect().width);
+      new ResizeObserver((entries) => {
+        for (const entry of entries) updateSize(entry.contentRect.width);
+      }).observe(stageEl);
+    }
+
+    let cues = [];
+    let activeStreamId = null;
+    let lastStartSec = null;
+    let eventSource = null;
+    let pollTimer = null;
+    let renderTimer = null;
+    let pollInFlight = false;
+    let lastShownCueKey = null;
+    let maxMediaWallMs = -Infinity;
+
+    function formatOffset(sec) {
+      const s = sec.toFixed(1);
+      return sec > 0 ? `+${s}s` : `${s}s`;
+    }
+
+    function syncCcLabel() {
+      if (!ccToggle) return;
+      if (_capState.captionsOn) {
+        ccToggle.textContent = _capState.captionOffsetSec !== 0
+          ? `CC: ON ${formatOffset(_capState.captionOffsetSec)}`
+          : 'CC: ON';
+      } else {
+        ccToggle.textContent = 'CC: OFF';
+      }
+    }
+
+    function setCaptionOffset(sec) {
+      const next = clampCcOffset(sec);
+      _capState.captionOffsetSec = next;
+      maxMediaWallMs = -Infinity;
+      if (ccOffsetInput) ccOffsetInput.value = String(next);
+      if (ccOffsetVal) ccOffsetVal.textContent = formatOffset(next);
+      syncCcLabel();
+      try {
+        localStorage.setItem(CC_OFFSET_STORAGE_KEY, String(next));
+      } catch (_err) {}
+      renderCaption();
+    }
+
+    setCaptionOffset(initialCcOffset);
+    if (ccOffsetInput) ccOffsetInput.addEventListener('input', () => setCaptionOffset(ccOffsetInput.value));
+    if (ccOffsetDec) ccOffsetDec.addEventListener('click', () => setCaptionOffset(_capState.captionOffsetSec - 0.5));
+    if (ccOffsetInc) ccOffsetInc.addEventListener('click', () => setCaptionOffset(_capState.captionOffsetSec + 0.5));
+
+    function clearOverlay() {
+      lastShownCueKey = null;
+      _capState.cueShown = null;
+      _capState.captionSyncErrMs = null;
+      if (ccOverlay.textContent !== '') ccOverlay.textContent = '';
+      if (!ccOverlay.hidden) ccOverlay.hidden = true;
+    }
+
+    function resetCues() {
+      cues = [];
+      lastStartSec = null;
+      maxMediaWallMs = -Infinity;
+      _capState.cuesReceived = 0;
+      clearOverlay();
+    }
+
+    function upsertCue(c, attachMs) {
+      if (!c || typeof c.text !== 'string') return false;
+      if (c.stream_id !== undefined && c.stream_id !== null && c.stream_id !== activeStreamId) {
+        activeStreamId = c.stream_id;
+        resetCues();
+      }
+      const wallStart = Number.isFinite(c.wall_start_ms)
+        ? c.wall_start_ms
+        : (attachMs !== null && Number.isFinite(c.start_sec) ? attachMs + Math.round(c.start_sec * 1000) : null);
+      const wallEnd = Number.isFinite(c.wall_end_ms)
+        ? c.wall_end_ms
+        : (attachMs !== null && Number.isFinite(c.end_sec) ? attachMs + Math.round(c.end_sec * 1000) : null);
+      if (wallStart === null || wallEnd === null) return false;
+
+      const hasId = c.id !== undefined && c.id !== null;
+      let existing = null;
+      if (hasId) {
+        existing = cues.find((item) => item.id === c.id) || null;
+      } else {
+        existing = cues.find((item) => item.wall_start_ms === wallStart) || null;
+      }
+
+      if (existing) {
+        existing.start_sec = c.start_sec;
+        existing.end_sec = c.end_sec;
+        existing.text = c.text;
+        existing.wall_start_ms = wallStart;
+        existing.wall_end_ms = wallEnd;
+        if (c.final !== undefined) existing.final = !!c.final;
+      } else {
+        cues.push({
+          id: hasId ? c.id : undefined,
+          start_sec: c.start_sec,
+          end_sec: c.end_sec,
+          text: c.text,
+          wall_start_ms: wallStart,
+          wall_end_ms: wallEnd,
+          final: c.final !== undefined ? !!c.final : true,
+        });
+        if (cues.length > 500) {
+          cues = cues.slice(-500);
+        }
+        _capState.cuesReceived = cues.length;
+      }
+      if (Number.isFinite(c.start_sec) && (lastStartSec === null || c.start_sec > lastStartSec)) {
+        lastStartSec = c.start_sec;
+      }
+      return true;
+    }
+
+    function pollAfterSec() {
+      const nonFinal = cues.find((c) => c.final === false);
+      if (nonFinal && Number.isFinite(nonFinal.start_sec)) {
+        return nonFinal.start_sec > 0 ? nonFinal.start_sec - 0.001 : null;
+      }
+      return lastStartSec;
+    }
+
+    async function pollCues() {
+      if (!_capState.captionsOn || pollInFlight) return;
+      pollInFlight = true;
+      try {
+        const afterSec = pollAfterSec();
+        const url = afterSec !== null
+          ? `captions/cues?after_sec=${encodeURIComponent(afterSec)}`
+          : 'captions/cues';
+        const resp = await fetch(url, { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const sid = data.stream_id ?? null;
+        if (sid !== activeStreamId) {
+          activeStreamId = sid;
+          const hadAfter = afterSec !== null;
+          resetCues();
+          if (hadAfter) {
+            pollInFlight = false;
+            return pollCues();
+          }
+        }
+        const incoming = Array.isArray(data.cues) ? data.cues : [];
+        if (incoming.length > 0) {
+          const attachMs = Number.isFinite(data.attach_epoch_ms) ? data.attach_epoch_ms : null;
+          let changed = false;
+          for (const c of incoming) {
+            if (upsertCue(c, attachMs)) changed = true;
+          }
+          if (changed) renderCaption();
+        }
+      } catch (_err) {
+        // Sidecar unreachable or transient error: keep polling silently.
+      } finally {
+        pollInFlight = false;
+      }
+    }
+
+    function startPollingFallback() {
+      if (!_capState.captionsOn || pollTimer) return;
+      pollCues();
+      pollTimer = setInterval(pollCues, 500);
+    }
+
+    function stopPollingFallback() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function startSse() {
+      if (typeof EventSource === 'undefined') {
+        startPollingFallback();
+        return;
+      }
+      if (eventSource) return;
+      eventSource = new EventSource('captions/events');
+      eventSource.onopen = () => {
+        stopPollingFallback();
+      };
+      eventSource.onmessage = (ev) => {
+        if (!_capState.captionsOn) return;
+        try {
+          const c = JSON.parse(ev.data);
+          if (upsertCue(c, null)) {
+            renderCaption();
+          }
+        } catch (_err) {
+          // Ignore malformed event payloads.
+        }
+      };
+      eventSource.onerror = () => {
+        if (!_capState.captionsOn) return;
+        startPollingFallback();
+      };
+    }
+
+    function stopSse() {
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+    }
+
+    function renderCaption() {
+      if (!_capState.captionsOn || !_rawPlayerStats.playing) {
+        clearOverlay();
+        return;
+      }
+      const delaySec = Number.isFinite(_rawPlayerStats.delaySec)
+        ? _rawPlayerStats.delaySec
+        : (Number.isFinite(_rawPlayerStats.targetDelaySec) ? _rawPlayerStats.targetDelaySec : 0);
+      const effectiveDelaySec = delaySec + _capState.captionOffsetSec;
+      const nowMs = Date.now();
+      let playerMediaWallMs = nowMs - effectiveDelaySec * 1000;
+      if (maxMediaWallMs !== -Infinity && playerMediaWallMs < maxMediaWallMs && (maxMediaWallMs - playerMediaWallMs) < 500) {
+        playerMediaWallMs = maxMediaWallMs;
+      } else {
+        maxMediaWallMs = playerMediaWallMs;
+      }
+      let active = null;
+      for (let i = cues.length - 1; i >= 0; i--) {
+        const c = cues[i];
+        if (c.wall_start_ms <= playerMediaWallMs && playerMediaWallMs < c.wall_end_ms) {
+          active = c;
+          break;
+        }
+      }
+      if (active) {
+        const key = active.id !== undefined ? `id:${active.id}` : `${active.wall_start_ms}:${active.text}`;
+        if (key !== lastShownCueKey) {
+          lastShownCueKey = key;
+          const expectedShowWallMs = active.wall_start_ms + effectiveDelaySec * 1000;
+          _capState.captionSyncErrMs = Math.round(nowMs - expectedShowWallMs);
+        }
+        _capState.cueShown = active.text;
+        if (ccOverlay.textContent !== active.text) {
+          ccOverlay.textContent = active.text;
+        }
+        if (ccOverlay.hidden) {
+          ccOverlay.hidden = false;
+        }
+      } else {
+        clearOverlay();
+      }
+    }
+
+    function setCaptionsOn(on) {
+      _capState.captionsOn = !!on;
+      syncCcLabel();
+      ccToggle.setAttribute('aria-pressed', _capState.captionsOn ? 'true' : 'false');
+      ccToggle.classList.toggle('active', _capState.captionsOn);
+      if (_capState.captionsOn) {
+        if (!renderTimer) renderTimer = setInterval(renderCaption, 50);
+        startSse();
+      } else {
+        stopSse();
+        stopPollingFallback();
+        if (renderTimer) { clearInterval(renderTimer); renderTimer = null; }
+        clearOverlay();
+      }
+    }
+
+    ccToggle.addEventListener('click', () => setCaptionsOn(!_capState.captionsOn));
+  })();
+
+  import './sr-webgpu.js';
+  const srToggle = document.getElementById('sr-toggle');
+  const urlParams = new URLSearchParams(window.location.search);
+  const wantSr = (urlParams.get('sr') || '').toLowerCase() === 'webgpu';
+  if (wantSr && typeof window.__initWebGpuSr === 'function') {
+    const ok = await window.__initWebGpuSr(document.getElementById('video'));
+    if (srToggle) {
+      srToggle.textContent = ok ? 'SR: WEBGPU' : 'SR: FALLBACK';
+      srToggle.setAttribute('aria-pressed', ok ? 'true' : 'false');
+      srToggle.classList.toggle('active', ok);
+    }
+  }
+  if (srToggle) {
+    srToggle.addEventListener('click', () => {
+      const p = new URLSearchParams(window.location.search);
+      if ((p.get('sr') || '').toLowerCase() === 'webgpu') {
+        p.delete('sr');
+      } else {
+        p.set('sr', 'webgpu');
+      }
+      const q = p.toString();
+      window.location.search = q ? `?${q}` : '';
+    });
+  }
+
+  import init, { main_start, get_player_traces, stop_playback, set_buffer_preset, audio_state, resume_audio, set_service, start_playback_js, prepare_cross_mux_switch, complete_cross_mux_switch } from './glue/pkg/wasm3_glue.js';
+  await init();
+  window.__getPlayerTraces = get_player_traces;
+  window.__stopPlayer = stop_playback;
+  window.__setBufferPreset = set_buffer_preset;
+  window.__audioState = audio_state;
+  window.__resumeAudio = resume_audio;
+  window.__setService = set_service;
+  window.__startPlayback = start_playback_js;
+  window.__prepareCrossMux = prepare_cross_mux_switch;
+  window.__completeCrossMux = complete_cross_mux_switch;
+  main_start();
+
+  const BUFFER_STORAGE_KEY = 'wasm3.bufferPreset';
+  const bufBtns = Array.from(document.querySelectorAll('.buf-seg-btn[data-buffer]'));
+  function syncBufferButtons(preset) {
+    for (const btn of bufBtns) {
+      const active = btn.dataset.buffer === preset;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+  const hasBufferUrlOverride = urlParams.has('buffer') || urlParams.get('liveedge') === '1';
+  if (!hasBufferUrlOverride) {
+    try {
+      const savedBuf = localStorage.getItem(BUFFER_STORAGE_KEY);
+      if (savedBuf === 'small' || savedBuf === 'medium' || savedBuf === 'big') {
+        set_buffer_preset(savedBuf);
+      }
+    } catch (_) {}
+  }
+  syncBufferButtons(_rawPlayerStats.bufferMode || 'big');
+  for (const btn of bufBtns) {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.buffer;
+      set_buffer_preset(preset);
+      try {
+        localStorage.setItem(BUFFER_STORAGE_KEY, preset);
+      } catch (_) {}
+      syncBufferButtons(preset);
+    });
+  }
+</script>
+
+<script>
+  // Fullscreen toggle: fullscreen the stage so canvas + CC overlay + badge travel together.
+  (function () {
+    var btn = document.getElementById('fs-toggle');
+    if (!btn) return;
+    var stage = document.querySelector('.stage');
+    var video = document.getElementById('video');
+    var canFs = !!(stage.requestFullscreen || stage.webkitRequestFullscreen);
+    function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+    function inPseudo() { return stage.classList.contains('pseudo-fs'); }
+    function sync() { btn.textContent = (fsEl() || inPseudo()) ? 'EXIT FULL' : 'FULLSCREEN'; }
+    var supportsDvh = !!(window.CSS && CSS.supports && CSS.supports('height', '100dvh'));
+    var settleTimers = [];
+    function clearPseudoInline() {
+      stage.style.top = '';
+      stage.style.left = '';
+      stage.style.width = '';
+      stage.style.height = '';
+      if (video) {
+        video.style.width = '';
+        video.style.height = '';
+      }
+    }
+    function layoutPseudo() {
+      if (!inPseudo()) return;
+      if (supportsDvh) {
+        clearPseudoInline();
+        return;
+      }
+      var vv = window.visualViewport;
+      var vw = vv ? vv.width : window.innerWidth;
+      var vh = vv ? vv.height : window.innerHeight;
+      var top = vv ? vv.offsetTop : 0;
+      var left = vv ? vv.offsetLeft : 0;
+      stage.style.top = top + 'px';
+      stage.style.left = left + 'px';
+      stage.style.width = vw + 'px';
+      stage.style.height = vh + 'px';
+      if (video) {
+        // Coded 1440x1080 / 720x540 frames are anamorphic 16:9 DAR.
+        var dar = 16 / 9;
+        var fitW = vw;
+        var fitH = vw / dar;
+        if (fitH > vh) {
+          fitH = vh;
+          fitW = vh * dar;
+        }
+        video.style.width = Math.round(fitW) + 'px';
+        video.style.height = Math.round(fitH) + 'px';
+      }
+    }
+    function scheduleSettledLayout() {
+      for (var i = 0; i < settleTimers.length; i++) clearTimeout(settleTimers[i]);
+      settleTimers = [];
+      layoutPseudo();
+      requestAnimationFrame(layoutPseudo);
+      var delays = [60, 200, 450];
+      for (var j = 0; j < delays.length; j++) {
+        settleTimers.push(setTimeout(layoutPseudo, delays[j]));
+      }
+    }
+    function pseudo(on) {
+      stage.classList.toggle('pseudo-fs', on);
+      document.body.classList.toggle('pseudo-fs-on', on);
+      document.documentElement.classList.toggle('pseudo-fs-on', on);
+      if (on) {
+        scheduleSettledLayout();
+      } else {
+        for (var i = 0; i < settleTimers.length; i++) clearTimeout(settleTimers[i]);
+        settleTimers = [];
+        clearPseudoInline();
+      }
+      sync();
+    }
+    btn.addEventListener('click', async function () {
+      if (inPseudo()) { pseudo(false); return; }
+      if (canFs) {
+        try {
+          if (fsEl()) {
+            if (document.exitFullscreen) { await document.exitFullscreen(); }
+            else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); }
+            sync();
+            return;
+          }
+          if (stage.requestFullscreen) {
+            await stage.requestFullscreen();
+          } else if (stage.webkitRequestFullscreen) {
+            var failed = false;
+            var onErr = function () { failed = true; };
+            document.addEventListener('webkitfullscreenerror', onErr, { once: true });
+            var r = stage.webkitRequestFullscreen();
+            if (r && r.catch) await r;
+            await new Promise(function (res) { setTimeout(res, 120); });
+            document.removeEventListener('webkitfullscreenerror', onErr);
+            if (failed || !fsEl()) {
+              pseudo(true);
+              return;
+            }
+          }
+          if (screen.orientation && screen.orientation.lock) {
+            try { await screen.orientation.lock('landscape'); } catch (e) {}
+          }
+          sync();
+          return;
+        } catch (e) { /* fall through to pseudo-fullscreen */ }
+      }
+      pseudo(true);
+    });
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('webkitfullscreenchange', sync);
+    window.addEventListener('resize', scheduleSettledLayout);
+    window.addEventListener('orientationchange', scheduleSettledLayout);
+    if (screen.orientation && screen.orientation.addEventListener) {
+      screen.orientation.addEventListener('change', scheduleSettledLayout);
+    }
+    if (window.ResizeObserver) {
+      new ResizeObserver(layoutPseudo).observe(stage);
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', layoutPseudo);
+      window.visualViewport.addEventListener('scroll', layoutPseudo);
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && inPseudo()) { pseudo(false); }
+    });
+  })();
+</script>
+
+<script>
+  // In-page auto-probe (DROPS2 §7.2 + addendum) and PROBE download button.
+  (function () {
+    window.__dropProbe = [];
+    var started = false;
+    var t0 = 0;
+
+    function sampleNow() {
+      var p = window.__playerStats || {};
+      var buf = window.__dropProbe;
+      if (buf.length >= 900) buf.shift();
+      buf.push({
+        t: ((performance.now() - t0) / 1000).toFixed(1),
+        wallMs: Math.round(performance.now()),
+        raf: p.rafCount,
+        tick: p.tickCount,
+        rafMaxGapMs: p.rafMaxGapMs,
+        tickMaxMs: p.tickMaxMs,
+        tickLastMs: p.tickLastMs,
+        late: p.droppedLate,
+        ovf: p.droppedOverflow,
+        queued: p.queuedFrames,
+        qPeak: p.frameQueuePeak,
+        frontLatenessSec: p.frontLatenessSec,
+        dec: p.decoded,
+        disp: p.displayed,
+        drop: p.dropped,
+        fps: p.fps,
+        delay: p.delaySec,
+        buf: p.bufferedSec,
+        renderer: p.renderer,
+        sr: p.srActive,
+        renderMs: p.lastRenderMs,
+        under: p.audioUnderruns,
+        resync: p.resyncs,
+        programNumber: p.programNumber,
+        videoPid: p.videoPid,
+        audioPid: p.audioPid,
+        audioCtxTime: p.audioCtxTime,
+        vis: p.visibility,
+        hasFocus: p.hasFocus,
+        glRenderer: p.glRenderer,
+        webglContextLost: p.webglContextLost
+      });
+    }
+
+    var waitTimer = setInterval(function () {
+      var p = window.__playerStats;
+      if (p && p.state === 'PLAYING') {
+        clearInterval(waitTimer);
+        if (!started) {
+          started = true;
+          t0 = performance.now();
+          sampleNow();
+          window.__dropTimer = setInterval(sampleNow, 2000);
+        }
+      }
+    }, 500);
+
+    var btn = document.getElementById('probe-dl');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        var traces = typeof window.__getPlayerTraces === 'function'
+          ? window.__getPlayerTraces()
+          : { clockTrace: [], arrivals: [], dropEvents: [] };
+        var payload = {
+          samples: window.__dropProbe || [],
+          clockTrace: traces.clockTrace || [],
+          arrivals: traces.arrivals || [],
+          dropEvents: traces.dropEvents || []
+        };
+        var json = JSON.stringify(payload, null, 2);
+        var blob = new Blob([json], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'drop-probe.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      });
+    }
+  })();
+</script>
+<script>
+  // Channel list, programme detail panel, and tune/stream proxy wiring (MTWATCHUI).
+  (function () {
+    var listEl = document.getElementById('channel-list');
+    var pillsEl = document.getElementById('band-pills');
+    var thumbEl = document.getElementById('now-detail-thumb');
+    var stationEl = document.getElementById('now-station');
+    var tuneStatusEl = document.getElementById('tune-status');
+    var titleEl = document.getElementById('now-title');
+    var descEl = document.getElementById('now-detail-desc');
+    var longWrapEl = document.getElementById('now-detail-long-wrap');
+    var longEl = document.getElementById('now-detail-long');
+    var errEl = document.getElementById('error');
+
+    var activeBand = null;
+    var activeFreqHz = null;
+    var activeServiceId = null;
+    var lastSetServiceId = null;
+    function syncServiceLock(sid) {
+      var n = Number(sid);
+      if (!Number.isFinite(n) || n <= 0 || n === lastSetServiceId) return;
+      if (typeof window.__setService === 'function') {
+        try {
+          window.__setService(n);
+          lastSetServiceId = n;
+        } catch (_e) {}
+      }
+    }
+    var lastScanAt = 0;
+    var scanInFlight = false;
+    var tuneToken = 0;
+    var pendingTune = null;
+    var tuneNoteTimer = null;
+    /* [RECLOCK] The server's tuner lock, refreshed from /api/recordings on the
+     * player's existing /api/live poll (throttled; no new timer). */
+    var recordingLock = null;
+    var recordingLockAt = 0;
+
+    function clockOf(unix) {
+      var d = new Date(Number(unix) * 1000);
+      var h = String(d.getHours()).padStart(2, '0');
+      var m = String(d.getMinutes()).padStart(2, '0');
+      return h + ':' + m;
+    }
+    function recordingLockMessage(lock) {
+      lock = lock || recordingLock || {};
+      var title = lock.title ? '「' + lock.title + '」' : '';
+      var end = lock.end ? ' ' + clockOf(lock.end) + ' 終了' : '';
+      return '録画中はチャンネル変更できません' + (title || end ? '（' + title + end + '）' : '');
+    }
+    function applyRecordingLock() {
+      if (!listEl) return;
+      var rows = listEl.querySelectorAll('.ch-row');
+      for (var i = 0; i < rows.length; i++) {
+        var row = rows[i];
+        row.classList.toggle('tuner-locked', !!recordingLock);
+        var badge = row.querySelector('.rec-lock');
+        if (recordingLock) {
+          if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'rec-lock';
+            badge.textContent = 'REC';
+            badge.setAttribute('aria-label', '録画中はチャンネル変更できません');
+            row.appendChild(badge);
+          }
+        } else if (badge) {
+          badge.remove();
+        }
+      }
+    }
+    function setRecordingLock(entry) {
+      recordingLock = entry && entry.state === 'recording'
+        ? { id: entry.id, title: entry.title || '', end: Number(entry.end) || 0 }
+        : null;
+      applyRecordingLock();
+    }
+    function refreshRecordingLock(force) {
+      var now = Date.now();
+      if (!force && now - recordingLockAt < 5000) return;
+      recordingLockAt = now;
+      origFetch('/api/recordings', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          var found = null;
+          var list = data && Array.isArray(data.recordings) ? data.recordings : [];
+          for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].state === 'recording') { found = list[i]; break; }
+          }
+          setRecordingLock(found);
+        })
+        .catch(function () {});
+    }
+
+    function clearTuneNote() {
+      pendingTune = null;
+      if (tuneNoteTimer) { clearTimeout(tuneNoteTimer); tuneNoteTimer = null; }
+      if (tuneStatusEl) {
+        tuneStatusEl.textContent = '';
+        tuneStatusEl.hidden = true;
+      }
+    }
+
+    function showTuneNote(freq, sid) {
+      clearTuneNote();
+      pendingTune = { freq: Number(freq), sid: Number.isFinite(sid) ? sid : null };
+      if (tuneStatusEl) {
+        tuneStatusEl.textContent = 'チャンネル切替中…';
+        tuneStatusEl.hidden = false;
+      }
+      tuneNoteTimer = setTimeout(clearTuneNote, 45000);
+    }
+
+    if (thumbEl) {
+      thumbEl.addEventListener('error', function () {
+        thumbEl.hidden = true;
+        thumbEl.removeAttribute('src');
+      });
+    }
+
+    function showError(msg) {
+      if (!errEl) return;
+      if (msg) {
+        errEl.textContent = msg;
+        errEl.style.display = 'block';
+      } else {
+        errEl.textContent = '';
+        errEl.style.display = 'none';
+      }
+    }
+
+    function showRetryPrompt(msg, row) {
+      if (!errEl) return;
+      errEl.textContent = msg + ' ';
+      if (row) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mode';
+        btn.style.marginLeft = '8px';
+        btn.textContent = 'Tap to retry';
+        btn.addEventListener('click', function () {
+          showError('');
+          row.click();
+        });
+        errEl.appendChild(btn);
+      }
+      errEl.style.display = 'block';
+    }
+
+    function updateHighlight() {
+      if (!listEl) return;
+      var rows = listEl.querySelectorAll('.ch-row');
+      var matchedExact = false;
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var sameMux = activeFreqHz !== null && Number(r.dataset.freq) === Number(activeFreqHz) &&
+          (!activeBand || r.dataset.band === activeBand);
+        if (sameMux && activeServiceId !== null && Number(r.dataset.sid) === Number(activeServiceId)) {
+          matchedExact = true;
+          break;
+        }
+      }
+      var markedFirstMux = false;
+      for (var j = 0; j < rows.length; j++) {
+        var row = rows[j];
+        var muxOk = activeFreqHz !== null && Number(row.dataset.freq) === Number(activeFreqHz) &&
+          (!activeBand || row.dataset.band === activeBand);
+        var isActive = false;
+        if (muxOk) {
+          if (matchedExact) {
+            isActive = Number(row.dataset.sid) === Number(activeServiceId);
+          } else if (!markedFirstMux) {
+            isActive = true;
+            markedFirstMux = true;
+          }
+        }
+        row.classList.toggle('active', isActive);
+      }
+    }
+
+    function renderDetail(live) {
+      if (!live || typeof live !== 'object') return;
+      if (live.freq_hz !== undefined && live.freq_hz !== null) {
+        activeFreqHz = Number(live.freq_hz);
+      }
+      /* [RECLOCK] A recording retune moves the shared tuning state; follow the
+       * band too, so a cross-band move still highlights the new channel. */
+      if (live.target === 'terrestrial') activeBand = 'isdb-t';
+      else if (live.target === 'bs' || live.target === 'cs') activeBand = 'isdb-s';
+      var svcs = Array.isArray(live.services) ? live.services : [];
+      var svc = null;
+      var desiredSid = (pendingTune && Number(live.freq_hz) === pendingTune.freq && pendingTune.sid !== null)
+        ? Number(pendingTune.sid)
+        : (activeServiceId !== null ? Number(activeServiceId) : null);
+      if (desiredSid !== null) {
+        for (var i = 0; i < svcs.length; i++) {
+          if (Number(svcs[i].service_id) === desiredSid) { svc = svcs[i]; break; }
+        }
+      }
+      if (!svc && svcs.length > 0 && desiredSid === null) svc = svcs[0];
+      if (!svc && svcs.length > 0 && Number(live.freq_hz) !== activeFreqHz && !pendingTune) svc = svcs[0];
+      if (svc) {
+        if (svc.service_id !== undefined) {
+          activeServiceId = Number(svc.service_id);
+          syncServiceLock(activeServiceId);
+        }
+        if (pendingTune && Number(live.freq_hz) === pendingTune.freq) {
+          var sidMatch = pendingTune.sid === null || Number(svc.service_id) === pendingTune.sid ||
+            svcs.some(function (x) { return Number(x.service_id) === pendingTune.sid; });
+          if (sidMatch) clearTuneNote();
+        }
+        if (stationEl && svc.service_name) stationEl.textContent = svc.service_name;
+        if (titleEl && svc.now_title) titleEl.textContent = svc.now_title;
+        if (thumbEl) {
+          if (svc.thumb && String(svc.thumb).indexOf('/thumbs/') === 0) {
+            if (thumbEl.getAttribute('src') !== svc.thumb) thumbEl.src = svc.thumb;
+            thumbEl.hidden = false;
+          } else {
+            thumbEl.hidden = true;
+            thumbEl.removeAttribute('src');
+          }
+        }
+        if (descEl) {
+          if (svc.now_desc) {
+            descEl.textContent = svc.now_desc;
+            descEl.hidden = false;
+          } else {
+            descEl.textContent = '';
+            descEl.hidden = true;
+          }
+        }
+        if (longWrapEl && longEl) {
+          if (svc.now_desc_long) {
+            longEl.textContent = svc.now_desc_long;
+            longWrapEl.hidden = false;
+          } else {
+            longEl.textContent = '';
+            longWrapEl.hidden = true;
+          }
+        }
+      }
+      updateHighlight();
+    }
+
+    function renderScan(scan) {
+      if (!listEl || !scan || !scan.targets) return;
+      var BAND_LABELS = { terrestrial: '地上波', bs: 'BS', cs: 'CS' };
+      var NON_VIDEO_RE = /臨時|[ＧG]ガイド|データ|ダウンロード|ご案内|プレミアムナビ|スカパ[!！]?(ガイド|インフォ)|ヘルプチャンネル/;
+      var order = ['terrestrial', 'bs', 'cs'];
+      var keys = Object.keys(scan.targets);
+      for (var k = 0; k < keys.length; k++) {
+        if (order.indexOf(keys[k]) === -1) order.push(keys[k]);
+      }
+      var frag = document.createDocumentFragment();
+      var presentTargets = [];
+      for (var ti = 0; ti < order.length; ti++) {
+        var tKey = order[ti];
+        var t = scan.targets[tKey];
+        if (!t || !Array.isArray(t.results)) continue;
+        var firstForTarget = true;
+        for (var ri = 0; ri < t.results.length; ri++) {
+          var res = t.results[ri];
+          var svcs = Array.isArray(res.services) ? res.services : [];
+          var namesWithVpid = {};
+          for (var ni = 0; ni < svcs.length; ni++) {
+            if (svcs[ni].video_pid > 0 && svcs[ni].service_name) {
+              namesWithVpid[svcs[ni].service_name] = true;
+            }
+          }
+          var seenVpids = {};
+          var seenOnMux = {};
+          for (var si = 0; si < svcs.length; si++) {
+            var svc = svcs[si];
+            var svcName = svc.service_name || '';
+            var sidNum = svc.service_id | 0;
+            /* [CHDEDUP2] Hide 1seg services (ARIB TR-B14 SID bitmask, service_type 0xc0, or name). */
+            if ((sidNum > 0 && (sidNum & 0x01c0) === 0x0180) ||
+                svc.service_type === 0xc0 ||
+                /携帯|ワンセグ/.test(svcName)) {
+              continue;
+            }
+            /* [CHDEDUP2] Hide provably non-video/data/rinji/placeholder services when video_pid is absent,
+             * without dropping valid BS/CS channels whose PMT/video_pid was not populated during scan. */
+            if (!(svc.video_pid > 0)) {
+              var isBlankPlaceholder = /^[\s\-−]*$/.test(svcName) && !svc.now_title;
+              var isNonVideoKw = NON_VIDEO_RE.test(svcName + ' ' + (svc.now_title || ''));
+              var isVpidlessShadow = !!(svcName && namesWithVpid[svcName]);
+              if (isBlankPlaceholder || isNonVideoKw || isVpidlessShadow) {
+                continue;
+              }
+            }
+            /* [CHDEDUP2] Collapse simulcast mirrors sharing a non-zero video_pid within each mux
+             * to the primary (first) service; fall back to (service_name, now_title) only when video_pid is absent. */
+            if (svc.video_pid > 0) {
+              if (seenVpids[svc.video_pid]) continue;
+              seenVpids[svc.video_pid] = true;
+            } else if (svc.now_title) {
+              var dedupKey = svcName + '\n' + svc.now_title;
+              if (seenOnMux[dedupKey]) continue;
+              seenOnMux[dedupKey] = true;
+            }
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ch-row';
+            btn.dataset.band = res.band || '';
+            btn.dataset.freq = String(res.freq_hz || '');
+            btn.dataset.sid = String(svc.service_id || '');
+            if (firstForTarget) {
+              btn.dataset.targetFirst = tKey;
+              presentTargets.push(tKey);
+              firstForTarget = false;
+            }
+            var nameSpan = document.createElement('span');
+            nameSpan.className = 'ch-name';
+            nameSpan.textContent = svc.service_name || ('ch ' + (svc.service_id || ''));
+            var titleSpan = document.createElement('span');
+            titleSpan.className = 'ch-title';
+            titleSpan.textContent = svc.now_title || '';
+            btn.appendChild(nameSpan);
+            btn.appendChild(titleSpan);
+            frag.appendChild(btn);
+          }
+        }
+      }
+      listEl.innerHTML = '';
+      listEl.appendChild(frag);
+      if (pillsEl) {
+        pillsEl.innerHTML = '';
+        for (var pi = 0; pi < presentTargets.length; pi++) {
+          var pk = presentTargets[pi];
+          var pbtn = document.createElement('button');
+          pbtn.type = 'button';
+          pbtn.className = 'band-pill';
+          pbtn.dataset.targetKey = pk;
+          pbtn.textContent = BAND_LABELS[pk] || pk.toUpperCase();
+          pillsEl.appendChild(pbtn);
+        }
+        pillsEl.hidden = presentTargets.length === 0;
+      }
+      updateHighlight();
+      applyRecordingLock();
+    }
+
+    async function refreshScan(force) {
+      var now = Date.now();
+      if (scanInFlight || (!force && now - lastScanAt < 30000)) return;
+      scanInFlight = true;
+      try {
+        var r = await origFetch('/api/scan', { cache: 'no-store' });
+        if (r.ok) {
+          lastScanAt = Date.now();
+          renderScan(await r.json());
+        }
+      } catch (_e) {
+      } finally {
+        scanInFlight = false;
+      }
+    }
+
+    async function refreshStatusAndLive() {
+      try {
+        var rs = await origFetch('/api/status', { cache: 'no-store' });
+        if (rs.ok) {
+          var st = await rs.json();
+          if (st.band) activeBand = st.band;
+          if (st.freq_hz !== undefined && st.freq_hz !== null) activeFreqHz = Number(st.freq_hz);
+          if (st.service_id !== undefined && st.service_id !== null && Number(st.service_id) > 0) {
+            activeServiceId = Number(st.service_id);
+            syncServiceLock(activeServiceId);
+          }
+        }
+      } catch (_e) {}
+      try {
+        var rl = await origFetch('/api/live', { cache: 'no-store' });
+        if (rl.ok) renderDetail(await rl.json());
+      } catch (_e) {}
+    }
+
+    if (pillsEl) {
+      pillsEl.addEventListener('click', function (ev) {
+        var pill = ev.target && ev.target.closest ? ev.target.closest('.band-pill') : null;
+        if (!pill || !listEl) return;
+        var key = pill.dataset.targetKey;
+        var first = listEl.querySelector('.ch-row[data-target-first="' + key + '"]');
+        if (first && first.scrollIntoView) {
+          first.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
+
+    function parseErrorCode(text) {
+      try {
+        var obj = JSON.parse(text);
+        return obj && typeof obj.error === 'string' ? obj.error : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    async function postWithScanRetry(url, token, label) {
+      for (var attempt = 0; attempt < 30; attempt++) {
+        var resp = await origFetch(url, { method: 'POST' });
+        if (token !== tuneToken) return false;
+        if (resp.ok) return true;
+        var text = await resp.text();
+        if (token !== tuneToken) return false;
+        var code = parseErrorCode(text);
+        if (code === 'scan_running' || code === 'refresh_running') {
+          await new Promise(function (r) { setTimeout(r, 1000); });
+          if (token !== tuneToken) return false;
+          continue;
+        }
+        throw new Error(label + ' (' + resp.status + '): ' + text);
+      }
+      throw new Error(label + ': timed out waiting for scan/refresh');
+    }
+
+    async function runTuneSequence(band, freq, token) {
+      try { await origFetch('/api/stream?action=stop', { method: 'POST' }); } catch (_e) {}
+      if (token !== tuneToken) return false;
+      if (!(await postWithScanRetry('/api/tune?band=' + encodeURIComponent(band) + '&freq_hz=' + encodeURIComponent(freq), token, 'Tune failed'))) return false;
+      if (!(await postWithScanRetry('/api/stream?action=start', token, 'Stream start failed'))) return false;
+      return token === tuneToken;
+    }
+
+    async function verifyStreamStarted(token, baselineDecoded, timeoutMs) {
+      var deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        if (token !== tuneToken) return true;
+        var p = window.__playerStats || {};
+        if (p.started && Number.isFinite(p.decoded) && p.decoded > baselineDecoded) {
+          return true;
+        }
+        try {
+          var sr = await origFetch('/api/status', { cache: 'no-store' });
+          if (token !== tuneToken) return true;
+          if (sr.ok) {
+            var st = await sr.json();
+            var s = st && st.stream;
+            if (s && s.running === true && s.clients > 0) {
+              return true;
+            }
+          }
+        } catch (_e) {}
+        await new Promise(function (r) { setTimeout(r, 500); });
+      }
+      return token !== tuneToken;
+    }
+
+    if (listEl) {
+      listEl.addEventListener('click', async function (ev) {
+        var row = ev.target && ev.target.closest ? ev.target.closest('.ch-row') : null;
+        if (!row) return;
+        var band = row.dataset.band;
+        var freq = row.dataset.freq;
+        var sid = Number(row.dataset.sid);
+        if (!band || !freq) return;
+        if (recordingLock && ev.isTrusted !== false) {
+          showError(recordingLockMessage());
+          document.dispatchEvent(new CustomEvent('xit:tune-result', {
+            detail: {
+              ok: false,
+              reason: 'recording_in_progress',
+              recording_id: recordingLock.id,
+              recording_title: recordingLock.title,
+              recording_end: recordingLock.end
+            }
+          }));
+          return;
+        }
+        if (typeof window.__resumeAudio === 'function') {
+          try { window.__resumeAudio(); } catch (_e) {}
+        }
+        var targetSid = Number.isFinite(sid) ? sid : 0;
+        var pStats = window.__playerStats || {};
+        var wasStarted = !!pStats.started;
+        var sameMux = wasStarted && activeBand === band && Number(activeFreqHz) === Number(freq);
+        activeBand = band;
+        activeFreqHz = Number(freq);
+        activeServiceId = targetSid > 0 ? targetSid : null;
+        if (targetSid > 0) lastSetServiceId = targetSid;
+        updateHighlight();
+        if (!wasStarted) {
+          try {
+            if (typeof window.__setService === 'function') window.__setService(targetSid);
+            if (typeof window.__startPlayback === 'function') {
+              window.__startPlayback();
+              if (typeof window.__prepareCrossMux === 'function') window.__prepareCrossMux(targetSid);
+            } else {
+              var startBtnEl = document.getElementById('start');
+              if (startBtnEl) startBtnEl.click();
+            }
+          } catch (_e) {}
+        } else if (sameMux) {
+          if (typeof window.__setService === 'function') {
+            try { window.__setService(targetSid); } catch (_e) {}
+          }
+          var tokenSame = ++tuneToken;
+          showError('');
+          clearTuneNote();
+          await refreshStatusAndLive();
+          if (tokenSame === tuneToken) {
+            if (recordingLock) setRecordingLock(null);
+            document.dispatchEvent(new CustomEvent('xit:tune-result', {
+              detail: { ok: true, reason: 'ok' }
+            }));
+          }
+          return;
+        } else if (typeof window.__prepareCrossMux === 'function') {
+          try { window.__prepareCrossMux(targetSid); } catch (_e) {}
+        }
+        var token = ++tuneToken;
+        var prevBusy = listEl.querySelectorAll('.ch-row.busy');
+        for (var i = 0; i < prevBusy.length; i++) prevBusy[i].classList.remove('busy');
+        row.classList.add('busy');
+        showError('');
+        showTuneNote(freq, sid);
+        var baselineDecoded = (window.__playerStats && Number.isFinite(window.__playerStats.decoded))
+          ? window.__playerStats.decoded : 0;
+        var lastErr = null;
+        var startedOk = false;
+        try {
+          for (var tryIdx = 0; tryIdx < 2; tryIdx++) {
+            if (token !== tuneToken) return;
+            try {
+              if (!(await runTuneSequence(band, freq, token))) return;
+              if (typeof window.__completeCrossMux === 'function') {
+                try { window.__completeCrossMux(targetSid); } catch (_e) {}
+              }
+              activeBand = band;
+              activeFreqHz = Number(freq);
+              activeServiceId = Number.isFinite(sid) ? sid : null;
+              updateHighlight();
+              await refreshStatusAndLive();
+              if (await verifyStreamStarted(token, baselineDecoded, 8000)) {
+                startedOk = true;
+                if (recordingLock) setRecordingLock(null);
+                document.dispatchEvent(new CustomEvent('xit:tune-result', {
+                  detail: { ok: true, reason: 'ok' }
+                }));
+                break;
+              }
+              lastErr = new Error('Stream did not start');
+            } catch (err) {
+              if (token !== tuneToken) return;
+              var msg = err && err.message ? err.message : String(err);
+              var brace = msg.indexOf('{');
+              if (brace >= 0) {
+                try {
+                  var refusal = JSON.parse(msg.slice(brace));
+                  if (refusal && refusal.error === 'recording_in_progress') {
+                    clearTuneNote();
+                    setRecordingLock({
+                      state: 'recording',
+                      id: refusal.recording_id,
+                      title: refusal.recording_title,
+                      end: refusal.recording_end
+                    });
+                    showError(recordingLockMessage({
+                      title: refusal.recording_title,
+                      end: refusal.recording_end
+                    }));
+                    document.dispatchEvent(new CustomEvent('xit:tune-result', {
+                      detail: {
+                        ok: false,
+                        reason: 'recording_in_progress',
+                        recording_id: refusal.recording_id,
+                        recording_title: refusal.recording_title,
+                        recording_end: refusal.recording_end
+                      }
+                    }));
+                    return;
+                  }
+                } catch (_parse) {}
+              }
+              lastErr = err;
+            }
+            if (tryIdx === 0 && token === tuneToken) {
+              if (typeof window.__resumeAudio === 'function') {
+                try { window.__resumeAudio(); } catch (_e) {}
+              }
+              await new Promise(function (r) { setTimeout(r, 1500); });
+            }
+          }
+          if (!startedOk && token === tuneToken) {
+            clearTuneNote();
+            var finalMsg = (lastErr && lastErr.message) ? lastErr.message : 'Stream did not start';
+            document.dispatchEvent(new CustomEvent('xit:tune-result', {
+              detail: {
+                ok: false,
+                reason: 'tune_failed',
+                message: finalMsg
+              }
+            }));
+            showRetryPrompt(finalMsg, row);
+          }
+        } finally {
+          row.classList.remove('busy');
+        }
+      });
+    }
+
+    // Piggyback on the player's existing /api/live poll (no new timers).
+    var origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      var p = origFetch(input, init);
+      if (/(^|\/)api\/live(\?|$)/.test(url)) {
+        p.then(function (resp) {
+          if (resp && resp.ok) {
+            resp.clone().json().then(function (data) {
+              refreshRecordingLock(false);
+              renderDetail(data);
+              refreshScan(false);
+            }).catch(function () {});
+          }
+        }).catch(function () {});
+      }
+      return p;
+    };
+
+    refreshScan(true);
+    refreshStatusAndLive();
+    refreshRecordingLock(true);
+  })();
+</script>
+<script>
+  // Settings disclosure shelf (#settings-toggle <-> #player-settings) and pseudo-FS #fs-exit chip.
+  (function () {
+    var gear = document.getElementById('settings-toggle');
+    var panel = document.getElementById('player-settings');
+    if (gear && panel) {
+      function setOpen(open) {
+        panel.hidden = !open;
+        gear.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      gear.addEventListener('click', function () {
+        setOpen(panel.hidden);
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !panel.hidden) {
+          setOpen(false);
+          gear.focus();
+        }
+      });
+    }
+    var fsExit = document.getElementById('fs-exit');
+    if (fsExit) {
+      fsExit.addEventListener('click', function () {
+        var fsToggle = document.getElementById('fs-toggle');
+        if (fsToggle) fsToggle.click();
+      });
+    }
+  })();
+</script>
+
+<script>
+  // [EPG] 番組表 shelf: grid, event detail + Record toggle, recordings list.
+  // Entry/exit follows the SETTINGS disclosure: a button toggles a section,
+  // Escape closes it, and playback state is untouched by opening the guide.
+  (function () {
+    var toggle = document.getElementById('guide-toggle');
+    var view = document.getElementById('guide-view');
+    var closeBtn = document.getElementById('guide-close');
+    var showEmptyBtn = document.getElementById('guide-show-empty');
+    var statusEl = document.getElementById('guide-status');
+    var emptyEl = document.getElementById('guide-empty');
+    var filterEmptyEl = document.getElementById('guide-filter-empty');
+    var scrollEl = document.getElementById('guide-scroll');
+    var innerEl = document.getElementById('guide-inner');
+    var rulerEl = document.getElementById('guide-ruler');
+    var rowsEl = document.getElementById('guide-rows');
+    var nowEl = document.getElementById('guide-now');
+    var modalEl = document.getElementById('guide-modal');
+    var panelEl = document.getElementById('guide-modal-panel');
+    var gdTitle = document.getElementById('gd-title');
+    var gdStation = document.getElementById('gd-station');
+    var gdTime = document.getElementById('gd-time');
+    var gdDesc = document.getElementById('gd-desc');
+    var gdLong = document.getElementById('gd-long');
+    var gdWatch = document.getElementById('gd-watch');
+    var gdRecord = document.getElementById('gd-record');
+    var gdState = document.getElementById('gd-state');
+    var gdLock = document.getElementById('gd-lock');
+    var gdCmCut = document.getElementById('gd-cm-cut');
+    var gdCmKeep = document.getElementById('gd-cm-keep');
+    var gdClose = document.getElementById('gd-close');
+    var bandPillsEl = document.getElementById('guide-band-pills');
+    if (!toggle || !view) return;
+
+    var PX_PER_MIN = 6;
+    var LABEL_W = 132;
+    var guide = null;
+    var recordings = [];
+    var byKey = {};
+    var selected = null;
+    var selectedService = null;
+    var lastTriggerEl = null;
+    var showEmpty = false;
+    var watchCleanup = null;
+    var cmPolicy = 'cut';
+    var refreshTimer = 0;
+    var nowTimer = 0;
+
+    var STATE_JP = {
+      reserved: '予約済み', recording: '録画中', recorded: '変換待ち',
+      converting: '変換中', ready: '再生可能', conflict: '競合',
+      missed: '未実行', interrupted: '中断', disk_full: '容量不足',
+      conversion_failed: '変換失敗 (TS 再生可)'
+    };
+
+    function clock(ts) {
+      var d = new Date(Number(ts) * 1000);
+      var h = String(d.getHours()).padStart(2, '0');
+      var m = String(d.getMinutes()).padStart(2, '0');
+      return h + ':' + m;
+    }
+    function sizeText(n) {
+      n = Number(n) || 0;
+      if (n >= 1073741824) return (n / 1073741824).toFixed(1) + ' GB';
+      if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+      if (n >= 1024) return Math.round(n / 1024) + ' KB';
+      return n + ' B';
+    }
+    function keyOf(e) {
+      return e.band + '|' + e.freq_hz + '|' + e.service_id + '|' + e.event_id + '|' + e.start;
+    }
+    function recordingFor(event) {
+      return byKey[keyOf(event)] || null;
+    }
+    function note(text, warn) {
+      if (!statusEl) return;
+      statusEl.textContent = text || '';
+      statusEl.className = 'guide-note' + (warn ? ' warn' : '');
+    }
+
+    function openGuide() {
+      if (window.__xitCloseRec) window.__xitCloseRec();
+      view.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      refresh(true);
+      if (!refreshTimer) refreshTimer = setInterval(function () { refresh(false); }, 60000);
+      if (!nowTimer) nowTimer = setInterval(placeNowLine, 30000);
+    }
+    function closeGuide() {
+      closeDetail();
+      view.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = 0; }
+      if (nowTimer) { clearInterval(nowTimer); nowTimer = 0; }
+      toggle.focus();
+    }
+    window.__xitCloseGuide = closeGuide;
+    window.__xitRefreshGuideRecordings = function () {
+      fetch('/api/recordings', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d) setRecordings(d); })
+        .catch(function () {});
+    };
+    toggle.addEventListener('click', function () {
+      if (view.hidden) openGuide(); else closeGuide();
+    });
+    if (closeBtn) closeBtn.addEventListener('click', closeGuide);
+    if (showEmptyBtn) {
+      showEmptyBtn.addEventListener('click', function () {
+        showEmpty = !showEmpty;
+        showEmptyBtn.setAttribute('aria-pressed', showEmpty ? 'true' : 'false');
+        showEmptyBtn.classList.toggle('active', showEmpty);
+        renderGuide();
+      });
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        if (modalEl && !modalEl.hidden) {
+          closeDetail();
+          return;
+        }
+        if (!view.hidden) closeGuide();
+      }
+    });
+
+    function setRecordings(data) {
+      recordings = (data && Array.isArray(data.recordings)) ? data.recordings : [];
+      byKey = {};
+      for (var i = 0; i < recordings.length; i++) {
+        var r = recordings[i];
+        byKey[r.band + '|' + r.freq_hz + '|' + r.service_id + '|' + r.event_id + '|' + r.start] = r;
+      }
+      applyHighlights();
+      syncDetailButton();
+      if (window.__xitNotifyRecordingsUpdated) window.__xitNotifyRecordingsUpdated(recordings);
+    }
+
+    function refresh(force) {
+      var now = Math.floor(Date.now() / 1000);
+      var guideUrl = '/api/guide?from=' + now + '&to=' + (now + 86400);
+      var tasks = [
+        fetch(guideUrl, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+        fetch('/api/recordings', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      ];
+      Promise.all(tasks).then(function (result) {
+        if (result[1]) setRecordings(result[1]);
+        if (result[0]) {
+          guide = result[0];
+          renderGuide();
+          if (!guide.updated_at) {
+            note('番組表データはまだ取り込まれていません', true);
+          }
+        } else {
+          note('番組表を取得できません', true);
+        }
+      });
+    }
+
+    function renderGuide() {
+      if (!guide) return;
+      var from = Number(guide.from);
+      var to = Number(guide.to);
+      var width = Math.max(720, Math.round((to - from) / 60 * PX_PER_MIN));
+      var all = Array.isArray(guide.services) ? guide.services : [];
+      var visible = showEmpty ? all : all.filter(function (s) { return (s.events || []).length > 0; });
+      emptyEl.hidden = all.length !== 0;
+      if (filterEmptyEl) filterEmptyEl.hidden = !(all.length > 0 && visible.length === 0);
+      if (scrollEl) scrollEl.hidden = visible.length === 0;
+      if (guide.updated_at) {
+        note('更新 ' + clock(guide.updated_at) + ' ・ ' + visible.length + '/' + all.length + ' サービス');
+      }
+      /* Band pills, consistent with the channel list: terrestrial first. */
+      if (bandPillsEl) {
+        bandPillsEl.innerHTML = '';
+        var labels = { terrestrial: '地上波', bs: 'BS', cs: 'CS' };
+        var seen = [];
+        for (var bi = 0; bi < visible.length; bi++) {
+          var key = visible[bi].target || 'terrestrial';
+          if (seen.indexOf(key) !== -1) continue;
+          seen.push(key);
+          var pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'band-pill';
+          pill.textContent = labels[key] || String(key).toUpperCase();
+          pill.addEventListener('click', (function (targetKey) {
+            return function () {
+              var row = rowsEl.querySelector('.guide-row[data-target="' + targetKey + '"]');
+              if (row && row.scrollIntoView) row.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+            };
+          })(key));
+          bandPillsEl.appendChild(pill);
+        }
+        bandPillsEl.hidden = seen.length === 0;
+      }
+      innerEl.style.width = (LABEL_W + width) + 'px';
+      rulerEl.style.left = LABEL_W + 'px';
+      rulerEl.style.width = width + 'px';
+      rulerEl.innerHTML = '';
+      var firstHour = Math.ceil(from / 3600) * 3600;
+      for (var t = firstHour; t <= to; t += 3600) {
+        var tick = document.createElement('div');
+        tick.className = 'guide-tick' + (new Date(t * 1000).getHours() % 3 === 0 ? ' major' : '');
+        tick.style.left = Math.round((t - from) / 60 * PX_PER_MIN) + 'px';
+        tick.textContent = clock(t);
+        rulerEl.appendChild(tick);
+      }
+      rowsEl.innerHTML = '';
+      for (var si = 0; si < visible.length; si++) {
+        rowsEl.appendChild(renderRow(visible[si], from, width));
+      }
+      applyHighlights();
+      placeNowLine();
+    }
+
+    function renderRow(service, from, width) {
+      var row = document.createElement('div');
+      row.className = 'guide-row';
+      row.dataset.target = service.target || 'terrestrial';
+      var label = document.createElement('div');
+      label.className = 'guide-label';
+      var name = document.createElement('button');
+      name.type = 'button';
+      name.className = 'guide-ch';
+      name.textContent = service.service_name || ('ch ' + service.service_id);
+      var events = Array.isArray(service.events) ? service.events : [];
+      var now = Date.now() / 1000;
+      var airing = false;
+      for (var a = 0; a < events.length; a++) {
+        if (events[a].start <= now && events[a].end > now) { airing = true; break; }
+      }
+      if (airing) {
+        name.title = 'このチャンネルに切り替える';
+        name.addEventListener('click', function () { tuneTo(service); });
+      } else {
+        name.disabled = true;
+        name.title = 'いま放送中の番組がありません';
+      }
+      label.appendChild(name);
+      var cov = document.createElement('span');
+      cov.className = 'guide-cov';
+      cov.textContent = service.coverage && service.coverage.updated_at
+        ? '更新 ' + clock(service.coverage.updated_at)
+        : 'データ未取得';
+      label.appendChild(cov);
+      row.appendChild(label);
+
+      var track = document.createElement('div');
+      track.className = 'guide-track';
+      track.style.width = width + 'px';
+      if (!events.length) {
+        var nodata = document.createElement('div');
+        nodata.className = 'guide-nodata';
+        nodata.textContent = 'このチャンネルの番組表データはまだありません';
+        track.appendChild(nodata);
+      }
+      for (var i = 0; i < events.length; i++) {
+        track.appendChild(renderBlock(events[i], from, width, service));
+      }
+      row.appendChild(track);
+      return row;
+    }
+
+    function renderBlock(event, from, width, service) {
+      var block = document.createElement('button');
+      block.type = 'button';
+      block.className = 'guide-block';
+      block.dataset.key = keyOf(event);
+      var left = Math.round((event.start - from) / 60 * PX_PER_MIN);
+      var w = Math.max(24, Math.round((event.end - event.start) / 60 * PX_PER_MIN));
+      if (left < 0) { w = Math.max(24, w + left); left = 0; }
+      if (left + w > width) { w = Math.max(24, width - left); }
+      block.style.left = left + 'px';
+      block.style.width = w + 'px';
+      var title = document.createElement('span');
+      title.className = 'guide-title';
+      title.textContent = event.title || '（タイトルなし）';
+      var time = document.createElement('span');
+      time.className = 'guide-time';
+      time.textContent = clock(event.start) + '–' + clock(event.end);
+      block.appendChild(title);
+      block.appendChild(time);
+      block.title = (event.title || '') + ' ' + clock(event.start) + '–' + clock(event.end);
+      block.addEventListener('click', function (ev2) {
+        ev2.stopPropagation();
+        openDetail(event, service, block);
+      });
+      return block;
+    }
+
+    function placeNowLine() {
+      if (!guide || view.hidden) return;
+      var from = Number(guide.from);
+      var to = Number(guide.to);
+      var now = Date.now() / 1000;
+      if (now < from || now > to) { nowEl.hidden = true; return; }
+      nowEl.hidden = false;
+      nowEl.style.left = (LABEL_W + Math.round((now - from) / 60 * PX_PER_MIN)) + 'px';
+    }
+
+    // The addendum's at-a-glance recording highlight. It is a class on the
+    // block plus an absolutely positioned REC marker, so it never depends on
+    // the title fitting: a 1-minute block still shows the marker.
+    function applyHighlights() {
+      var blocks = rowsEl.querySelectorAll('.guide-block');
+      for (var i = 0; i < blocks.length; i++) {
+        var block = blocks[i];
+        var rec = byKey[block.dataset.key];
+        var reserved = rec && rec.state === 'reserved';
+        var recording = rec && rec.state === 'recording';
+        block.classList.toggle('reserved', !!reserved);
+        block.classList.toggle('recording', !!recording);
+        var mark = block.querySelector('.rec-mark');
+        if (reserved || recording) {
+          if (!mark) {
+            mark = document.createElement('span');
+            mark.className = 'rec-mark';
+            mark.textContent = 'REC';
+            block.appendChild(mark);
+          }
+        } else if (mark) {
+          mark.remove();
+        }
+      }
+    }
+
+    function setCmPolicy(policy) {
+      cmPolicy = policy === 'keep' ? 'keep' : 'cut';
+      if (gdCmCut) gdCmCut.setAttribute('aria-pressed', cmPolicy === 'cut' ? 'true' : 'false');
+      if (gdCmKeep) gdCmKeep.setAttribute('aria-pressed', cmPolicy === 'keep' ? 'true' : 'false');
+    }
+    if (gdCmCut) gdCmCut.addEventListener('click', function () { setCmPolicy('cut'); });
+    if (gdCmKeep) gdCmKeep.addEventListener('click', function () { setCmPolicy('keep'); });
+
+    function formatLockMessage(title, end) {
+      var t = title ? '「' + title + '」' : '';
+      var e = Number(end) > 0 ? ' ' + clock(end) + ' 終了' : '';
+      return '録画中はチャンネル変更できません' + (t || e ? '（' + t + e + '）' : '');
+    }
+    function setLockMessage(msg) {
+      if (!gdLock) return;
+      gdLock.textContent = msg || '';
+      gdLock.hidden = !msg;
+    }
+    function resetWatchButton() {
+      if (!gdWatch) return;
+      gdWatch.disabled = false;
+      gdWatch.textContent = '今すぐ視聴';
+    }
+    function clearPendingWatch() {
+      if (watchCleanup) {
+        watchCleanup();
+        watchCleanup = null;
+      }
+    }
+    function openDetail(event, service, triggerEl) {
+      clearPendingWatch();
+      selected = event;
+      selectedService = service || null;
+      lastTriggerEl = triggerEl || document.activeElement;
+      var existing = recordingFor(event);
+      setCmPolicy(existing && existing.cm_policy === 'keep' ? 'keep' : 'cut');
+      gdTitle.textContent = event.title || '（タイトルなし）';
+      gdStation.textContent = (service && service.service_name)
+        ? service.service_name
+        : ('ch ' + (service ? service.service_id : event.service_id));
+      var startD = new Date(Number(event.start) * 1000);
+      var today = new Date();
+      var sameDay = startD.getFullYear() === today.getFullYear() &&
+        startD.getMonth() === today.getMonth() &&
+        startD.getDate() === today.getDate();
+      var datePrefix = sameDay ? '' : (startD.getMonth() + 1) + '/' + startD.getDate() + ' ';
+      gdTime.textContent = datePrefix + clock(event.start) + '–' + clock(event.end);
+      gdDesc.textContent = event.desc || '';
+      gdDesc.hidden = !event.desc;
+      gdLong.textContent = event.desc_long || '';
+      gdLong.hidden = !event.desc_long;
+      setLockMessage('');
+      resetWatchButton();
+      if (gdWatch) {
+        var now = Date.now() / 1000;
+        gdWatch.hidden = !(Number(event.start) <= now && now < Number(event.end));
+      }
+      if (modalEl) modalEl.hidden = false;
+      syncDetailButton();
+      if (panelEl) panelEl.focus();
+    }
+    function closeDetail() {
+      clearPendingWatch();
+      if (!modalEl || modalEl.hidden) return;
+      modalEl.hidden = true;
+      selected = null;
+      selectedService = null;
+      setLockMessage('');
+      resetWatchButton();
+      var target = lastTriggerEl;
+      lastTriggerEl = null;
+      if (target && document.contains(target) && typeof target.focus === 'function') {
+        target.focus();
+      }
+    }
+    if (gdClose) gdClose.addEventListener('click', closeDetail);
+    if (modalEl) {
+      modalEl.addEventListener('click', function (ev) {
+        if (ev.target === modalEl) closeDetail();
+      });
+    }
+    if (panelEl) {
+      panelEl.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Tab') return;
+        var nodes = panelEl.querySelectorAll('button:not([disabled]):not([hidden]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        var list = [];
+        for (var i = 0; i < nodes.length; i++) {
+          if (nodes[i].getClientRects().length > 0) list.push(nodes[i]);
+        }
+        if (!list.length) { ev.preventDefault(); panelEl.focus(); return; }
+        var first = list[0];
+        var last = list[list.length - 1];
+        if (ev.shiftKey) {
+          if (document.activeElement === first || document.activeElement === panelEl) {
+            ev.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last) {
+          ev.preventDefault();
+          first.focus();
+        }
+      });
+    }
+    if (gdWatch) {
+      gdWatch.addEventListener('click', function () {
+        if (!selectedService) return;
+        for (var li = 0; li < recordings.length; li++) {
+          var liveRec = recordings[li];
+          if (liveRec && liveRec.state === 'recording') {
+            setLockMessage(formatLockMessage(liveRec.title, liveRec.end));
+            return;
+          }
+        }
+        clearPendingWatch();
+        setLockMessage('');
+        gdWatch.disabled = true;
+        gdWatch.textContent = '切替中…';
+        var svc = selectedService;
+        var selector = '.ch-row[data-band="' + svc.band + '"][data-freq="' +
+          svc.freq_hz + '"][data-sid="' + svc.service_id + '"]';
+        var row = document.querySelector(selector);
+        var settled = false;
+        var timerId = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          clearPendingWatch();
+          resetWatchButton();
+          setLockMessage('チャンネル切替に失敗しました');
+        }, 30000);
+        if (row) {
+          function onTuneResult(ev) {
+            if (settled) return;
+            settled = true;
+            clearPendingWatch();
+            var d = (ev && ev.detail) || {};
+            resetWatchButton();
+            if (d.ok) {
+              closeDetail();
+            } else if (d.reason === 'recording_in_progress') {
+              setLockMessage(formatLockMessage(d.recording_title, d.recording_end));
+            } else {
+              setLockMessage('チャンネル切替に失敗しました');
+            }
+          }
+          watchCleanup = function () {
+            clearTimeout(timerId);
+            document.removeEventListener('xit:tune-result', onTuneResult);
+          };
+          document.addEventListener('xit:tune-result', onTuneResult);
+          row.click();
+          return;
+        }
+        var cancelled = false;
+        watchCleanup = function () {
+          cancelled = true;
+          clearTimeout(timerId);
+        };
+        fetch('/api/stream?action=stop', { method: 'POST' })
+          .then(function () {
+            return fetch('/api/tune?band=' + encodeURIComponent(svc.band) +
+              '&freq_hz=' + encodeURIComponent(svc.freq_hz), { method: 'POST' });
+          })
+          .then(function (r) {
+            if (r.status === 409) {
+              return r.json().catch(function () { return {}; }).then(function (d) {
+                var err = new Error('recording_in_progress');
+                err.refusal = d;
+                throw err;
+              });
+            }
+            if (!r.ok) throw new Error('tune HTTP ' + r.status);
+          })
+          .then(function () { return fetch('/api/stream?action=start', { method: 'POST' }); })
+          .then(function (r) { if (!r.ok) throw new Error('stream HTTP ' + r.status); })
+          .then(function () {
+            if (settled || cancelled) return;
+            settled = true;
+            clearPendingWatch();
+            resetWatchButton();
+            closeDetail();
+          })
+          .catch(function (err) {
+            if (settled || cancelled) return;
+            settled = true;
+            clearPendingWatch();
+            resetWatchButton();
+            if (err && err.refusal && err.refusal.error === 'recording_in_progress') {
+              setLockMessage(formatLockMessage(err.refusal.recording_title, err.refusal.recording_end));
+            } else {
+              setLockMessage('チャンネル切替に失敗しました');
+            }
+          });
+      });
+    }
+
+    function syncDetailButton() {
+      if (!selected) return;
+      var rec = recordingFor(selected);
+      /* The policy is part of the reservation; changing it would need a new
+         API. Show the stored choice and disable the toggle once reserved. */
+      if (gdCmCut) gdCmCut.disabled = !!rec;
+      if (gdCmKeep) gdCmKeep.disabled = !!rec;
+      gdRecord.disabled = false;
+      if (!rec) {
+        gdRecord.textContent = '録画予約';
+        gdState.textContent = '';
+        gdRecord.dataset.action = 'reserve';
+        return;
+      }
+      gdState.textContent = STATE_JP[rec.state] || rec.state;
+      if (rec.state === 'reserved') {
+        gdRecord.textContent = '予約を取消';
+        gdRecord.dataset.action = 'cancel';
+      } else {
+        gdRecord.textContent = '予約済み';
+        gdRecord.dataset.action = 'none';
+        gdRecord.disabled = true;
+      }
+    }
+
+    gdRecord.addEventListener('click', function () {
+      if (!selected) return;
+      var action = gdRecord.dataset.action;
+      var rec = recordingFor(selected);
+      gdRecord.disabled = true;
+      if (action === 'reserve') {
+        var body = JSON.stringify({
+          band: selected.band, freq_hz: selected.freq_hz,
+          service_id: selected.service_id, event_id: selected.event_id,
+          start: selected.start, cm_policy: cmPolicy
+        });
+        fetch('/api/recordings', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (data) {
+            if (!r.ok) throw new Error(data.message || data.error || ('HTTP ' + r.status));
+            return data;
+          });
+        }).then(function (data) {
+          if (data.recording) {
+            byKey[keyOf(selected)] = data.recording;
+            var exists = recordings.some(function (item) { return item.id === data.recording.id; });
+            if (!exists) recordings.push(data.recording);
+            applyHighlights();
+            if (window.__xitNotifyRecordingsUpdated) window.__xitNotifyRecordingsUpdated(recordings);
+            note('録画を予約しました');
+          }
+          syncDetailButton();
+        }).catch(function (err) {
+          gdRecord.disabled = false;
+          gdState.textContent = String(err.message || err);
+          note('予約できません: ' + String(err.message || err), true);
+        });
+      } else if (action === 'cancel' && rec) {
+        fetch('/api/recordings?id=' + encodeURIComponent(rec.id), { method: 'DELETE' })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (data) {
+              if (!r.ok) throw new Error(data.message || data.error || ('HTTP ' + r.status));
+              return data;
+            });
+          }).then(function () {
+            delete byKey[keyOf(selected)];
+            recordings = recordings.filter(function (item) { return item.id !== rec.id; });
+            applyHighlights();
+            if (window.__xitNotifyRecordingsUpdated) window.__xitNotifyRecordingsUpdated(recordings);
+            note('予約を取り消しました');
+            syncDetailButton();
+          }).catch(function (err) {
+            gdRecord.disabled = false;
+            note('取消できません: ' + String(err.message || err), true);
+          });
+      }
+    });
+
+    // The existing channel-row tune flow (MTWATCHUI): click the row the channel
+    // list already renders. A guide-only service (no scan row) uses the same
+    // stop/tune/start requests directly.
+    function tuneTo(service) {
+      /* [RECLOCK] A recording owns the tuner; a guide-only service has no
+       * channel row for the click handler to refuse, so refuse here. */
+      for (var li = 0; li < recordings.length; li++) {
+        var liveRec = recordings[li];
+        if (liveRec && liveRec.state === 'recording') {
+          note('録画中はチャンネル変更できません（「' + (liveRec.title || '') + '」 ' +
+            clock(liveRec.end) + ' 終了）', true);
+          return;
+        }
+      }
+      var selector = '.ch-row[data-band="' + service.band + '"][data-freq="' +
+        service.freq_hz + '"][data-sid="' + service.service_id + '"]';
+      var row = document.querySelector(selector);
+      if (row) {
+        row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        row.click();
+        return;
+      }
+      fetch('/api/stream?action=stop', { method: 'POST' })
+        .then(function () {
+          return fetch('/api/tune?band=' + encodeURIComponent(service.band) +
+            '&freq_hz=' + encodeURIComponent(service.freq_hz), { method: 'POST' });
+        })
+        .then(function (r) { if (!r.ok) throw new Error('tune HTTP ' + r.status); })
+        .then(function () { return fetch('/api/stream?action=start', { method: 'POST' }); })
+        .then(function (r) { if (!r.ok) throw new Error('stream HTTP ' + r.status); })
+        .catch(function (err) { note('チャンネル切替に失敗: ' + String(err.message || err), true); });
+    }
+  })();
+
+  // [T4] 録画 (recordings) top-level library panel: merges Pi reservations/in-flight
+  // with X390 library recordings, opens MP4 playback directly against the X390.
+  (function () {
+    var toggle = document.getElementById('rec-toggle');
+    var view = document.getElementById('rec-view');
+    var closeBtn = document.getElementById('rec-close');
+    var statusEl = document.getElementById('rec-status');
+    var listReserved = document.getElementById('rec-list-reserved');
+    var emptyReserved = document.getElementById('rec-empty-reserved');
+    var listActive = document.getElementById('rec-list-active');
+    var emptyActive = document.getElementById('rec-empty-active');
+    var listLibrary = document.getElementById('rec-list-library');
+    var emptyLibrary = document.getElementById('rec-empty-library');
+    if (!toggle || !view) return;
+
+    var STATE_JP = {
+      reserved: '予約済み', recording: '録画中', recorded: '変換待ち',
+      converting: '変換中', ready: '再生可能', conflict: '競合',
+      missed: '未実行', interrupted: '中断', disk_full: '容量不足',
+      conversion_failed: '変換失敗'
+    };
+    var PI_KEEP_STATES = {
+      reserved: true, recording: true, conflict: true,
+      missed: true, disk_full: true, interrupted: true
+    };
+    var ACTIVE_STATES = { recording: true, recorded: true, converting: true };
+    var LIBRARY_STATES = {
+      ready: true, conversion_failed: true, interrupted: true,
+      missed: true, conflict: true, disk_full: true
+    };
+
+    var libInfo = null;
+    var piEntries = [];
+    var x390Entries = [];
+    var libError = false;
+    var pollTimer = 0;
+
+    function clock(ts) {
+      var d = new Date(Number(ts) * 1000);
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    function dateRange(start, end) {
+      var d = new Date(Number(start) * 1000);
+      return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + clock(start) + '–' + clock(end);
+    }
+    function sizeText(n) {
+      n = Number(n) || 0;
+      if (n >= 1073741824) return (n / 1073741824).toFixed(1) + ' GB';
+      if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+      if (n >= 1024) return Math.round(n / 1024) + ' KB';
+      return n + ' B';
+    }
+    function note(text, warn) {
+      if (!statusEl) return;
+      statusEl.textContent = text || '';
+      statusEl.className = 'guide-note' + (warn ? ' warn' : '');
+    }
+
+    function startPoll() {
+      if (!pollTimer && !view.hidden && !document.hidden) {
+        pollTimer = setInterval(refreshPanel, 10000);
+      }
+    }
+    function stopPoll() {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = 0; }
+    }
+
+    function openRec() {
+      if (window.__xitCloseGuide && !document.getElementById('guide-view').hidden) {
+        window.__xitCloseGuide();
+      }
+      view.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      refreshPanel();
+      startPoll();
+    }
+    function closeRec() {
+      var wasOpen = !view.hidden;
+      view.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      stopPoll();
+      if (wasOpen) toggle.focus();
+    }
+    window.__xitCloseRec = closeRec;
+    window.__xitNotifyRecordingsUpdated = function (list) {
+      if (Array.isArray(list)) {
+        piEntries = list.slice();
+        if (!view.hidden) renderMerged();
+      }
+    };
+
+    toggle.addEventListener('click', function () {
+      if (view.hidden) openRec(); else closeRec();
+    });
+    if (closeBtn) closeBtn.addEventListener('click', closeRec);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !view.hidden) closeRec();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        stopPoll();
+      } else if (!view.hidden) {
+        refreshPanel();
+        startPoll();
+      }
+    });
+
+    function mergeRecordings() {
+      var piById = {};
+      var x390ById = {};
+      var out = [];
+      for (var i = 0; i < piEntries.length; i++) {
+        if (piEntries[i] && piEntries[i].id) piById[piEntries[i].id] = piEntries[i];
+      }
+      for (var j = 0; j < x390Entries.length; j++) {
+        var xr = x390Entries[j];
+        if (!xr || !xr.id) continue;
+        x390ById[xr.id] = xr;
+        out.push({
+          rec: xr,
+          origin: 'x390',
+          hasPi: Boolean(piById[xr.id]),
+          badgeText: null
+        });
+      }
+      for (var k = 0; k < piEntries.length; k++) {
+        var pr = piEntries[k];
+        if (!pr || !pr.id || x390ById[pr.id]) continue;
+        if (PI_KEEP_STATES[pr.state]) {
+          out.push({ rec: pr, origin: 'pi', hasPi: true, badgeText: null });
+        } else if (pr.state === 'recorded' && String(pr.ts_path || '').indexOf('tcp://') === 0) {
+          var stub = Object.assign({}, pr, {
+            state: 'interrupted',
+            reason: 'X390 に未登録',
+            play_url: null
+          });
+          out.push({ rec: stub, origin: 'pi', hasPi: true, badgeText: '未登録' });
+        } else {
+          out.push({ rec: pr, origin: 'pi', hasPi: true, badgeText: null });
+        }
+      }
+      return out;
+    }
+
+    function renderRow(item) {
+      var rec = item.rec;
+      var row = document.createElement('div');
+      row.className = 'rec-row';
+      row.setAttribute('data-rec-id', rec.id);
+      row.setAttribute('data-rec-origin', item.origin);
+
+      var badge = document.createElement('span');
+      badge.className = 'rec-badge ' + rec.state;
+      badge.textContent = item.badgeText || STATE_JP[rec.state] || rec.state;
+      row.appendChild(badge);
+
+      var title = document.createElement('span');
+      title.className = 'rec-title';
+      title.textContent = rec.title || rec.id;
+      row.appendChild(title);
+
+      var meta = document.createElement('span');
+      meta.className = 'rec-meta';
+      var bytes = rec.state === 'ready' ? rec.mp4_bytes : rec.ts_bytes;
+      meta.textContent = (rec.service_name || ('sid ' + rec.service_id)) + ' ・ ' +
+        dateRange(rec.start, rec.end) + (bytes ? ' ・ ' + sizeText(bytes) : '') +
+        (rec.filter === 'mux' ? ' ・ チャンネル録画' : '');
+      row.appendChild(meta);
+
+      if (rec.state === 'ready') {
+        var cm = document.createElement('span');
+        cm.className = 'rec-cm' + (rec.cm_cut === 'kept' ? ' kept' : '');
+        cm.textContent = rec.cm_cut === 'kept'
+          ? 'CMあり'
+          : (rec.cm_cut === 'applied' ? 'CMカット' : 'CM未カット');
+        row.appendChild(cm);
+      }
+      if (rec.reason) {
+        var reason = document.createElement('div');
+        reason.className = 'rec-reason';
+        reason.textContent = rec.reason;
+        row.appendChild(reason);
+      }
+
+      var actions = document.createElement('div');
+      actions.className = 'rec-actions';
+      var canPlay = item.origin === 'x390' && rec.state === 'ready' &&
+        typeof rec.play_url === 'string' && /\.mp4($|\?)/.test(rec.play_url) &&
+        libInfo && libInfo.play_base;
+      if (canPlay) {
+        var play = document.createElement('button');
+        play.type = 'button';
+        play.className = 'mode';
+        play.textContent = '再生';
+        play.addEventListener('click', function () {
+          window.open(libInfo.play_base + rec.play_url, '_blank', 'noopener');
+        });
+        actions.appendChild(play);
+      }
+      if (item.origin === 'x390' && (rec.state === 'conversion_failed' || rec.state === 'interrupted')) {
+        var retryLabel = '再試行';
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'mode';
+        retry.textContent = retryLabel;
+        retry.addEventListener('click', function () {
+          retry.disabled = true;
+          retry.textContent = '再試行中…';
+          fetch('/api/library/recordings/' + encodeURIComponent(rec.id) + '/retry', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}'
+          }).then(function (r) {
+            if (!r.ok) {
+              return r.json().catch(function () { return {}; }).then(function (body) {
+                throw new Error(body.message || body.error || ('HTTP ' + r.status));
+              });
+            }
+            refreshPanel();
+          }).catch(function (err) {
+            retry.disabled = false;
+            retry.textContent = retryLabel;
+            note('再試行できません: ' + String(err.message || err), true);
+          });
+        });
+        actions.appendChild(retry);
+      }
+      if (rec.state !== 'recording' && rec.state !== 'converting') {
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'mode';
+        del.textContent = '削除';
+        del.addEventListener('click', function () {
+          if (!window.confirm('「' + (rec.title || rec.id) + '」を削除しますか？')) return;
+          del.disabled = true;
+          var req;
+          if (item.origin === 'x390') {
+            req = fetch('/api/library/recordings?id=' + encodeURIComponent(rec.id), { method: 'DELETE' })
+              .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                if (!item.hasPi) return null;
+                return fetch('/api/recordings?id=' + encodeURIComponent(rec.id), { method: 'DELETE' })
+                  .then(function (pr) {
+                    if (!pr.ok && pr.status !== 404) throw new Error('Pi HTTP ' + pr.status);
+                    return null;
+                  });
+              });
+          } else {
+            req = fetch('/api/recordings?id=' + encodeURIComponent(rec.id), { method: 'DELETE' })
+              .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return null; });
+          }
+          req.then(function () {
+            refreshPanel();
+            if (window.__xitRefreshGuideRecordings) window.__xitRefreshGuideRecordings();
+          }).catch(function (err) {
+            del.disabled = false;
+            note('削除できません: ' + String(err.message || err), true);
+          });
+        });
+        actions.appendChild(del);
+      }
+      row.appendChild(actions);
+      return row;
+    }
+
+    function fillGroup(listEl, emptyEl, items) {
+      listEl.innerHTML = '';
+      emptyEl.hidden = items.length !== 0;
+      for (var i = 0; i < items.length; i++) {
+        listEl.appendChild(renderRow(items[i]));
+      }
+    }
+
+    function renderMerged() {
+      var merged = mergeRecordings();
+      var reserved = [];
+      var active = [];
+      var library = [];
+      for (var i = 0; i < merged.length; i++) {
+        var it = merged[i];
+        var st = it.rec.state;
+        if (st === 'reserved') reserved.push(it);
+        else if (ACTIVE_STATES[st]) active.push(it);
+        else if (LIBRARY_STATES[st]) library.push(it);
+      }
+      reserved.sort(function (a, b) { return Number(a.rec.start) - Number(b.rec.start); });
+      active.sort(function (a, b) { return Number(b.rec.start) - Number(a.rec.start); });
+      library.sort(function (a, b) { return Number(b.rec.start) - Number(a.rec.start); });
+      fillGroup(listReserved, emptyReserved, reserved);
+      fillGroup(listActive, emptyActive, active);
+      fillGroup(listLibrary, emptyLibrary, library);
+      if (libError) {
+        note('X390 ライブラリに接続できません', true);
+      } else {
+        note('予約 ' + reserved.length + ' ・ 進行中 ' + active.length + ' ・ ライブラリ ' + library.length);
+      }
+    }
+
+    function refreshPanel() {
+      var infoPromise = libInfo
+        ? Promise.resolve(libInfo)
+        : fetch('/api/library/info', { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : { enabled: false }; })
+            .catch(function () { return { enabled: false }; });
+
+      infoPromise.then(function (info) {
+        libInfo = info || { enabled: false };
+        var piPromise = fetch('/api/recordings', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; });
+        var x390Promise = libInfo.enabled
+          ? fetch('/api/library/recordings', { cache: 'no-store' })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .catch(function () { return null; })
+          : Promise.resolve(null);
+        return Promise.all([piPromise, x390Promise]);
+      }).then(function (res) {
+        if (res[0] && Array.isArray(res[0].recordings)) {
+          piEntries = res[0].recordings;
+        }
+        if (libInfo && libInfo.enabled && res[1] && Array.isArray(res[1].recordings)) {
+          x390Entries = res[1].recordings;
+          libError = false;
+        } else {
+          x390Entries = [];
+          libError = true;
+        }
+        renderMerged();
+      });
+    }
+  })();
+</script>
+</body>
+</html>

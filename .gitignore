@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+build*/
+pcaps/
+.pre-*-backup-*/
+*.log
+server/target/
+wasm-player/.build/
+wasm-player/vendor/

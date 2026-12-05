@@ -1,0 +1,11 @@
+# Extra vectors for odd/even and wrap-around coverage.
+#
+# PROVENANCE: these four are transcribed from PLAN-STEP1.md section 6.2. They are
+# arithmetically consistent with the checksum rule of [A 3.2] and with the frame
+# layouts, but they were NOT found verbatim in the analysis document (see
+# REVIEW-ARCH section 5.2). They supplement the documentary vectors; they do not
+# replace them.
+out 0b00009801020000496df8b5
+in 0601000693f86c
+out 0a002b270203c80060d4aa
+out 0a002b2c0203c80101cf09

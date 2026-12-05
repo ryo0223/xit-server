@@ -1,0 +1,9 @@
+# Satellite tune field vectors.
+#   <rf_hz>  <expected 24-bit field value (hex) = (rf_khz - 10678000) / 4>
+# On the wire the field is stored little-endian (e.g. 329500 = 0x05071c ->
+# bytes 1c 07 05).
+# Source: docs/XIT-SQR100-usb-analysis.md section 9.4. The two BS values land
+# exactly on the 38.36 MHz BS-IF grid; the CS value is a CS-110 transponder.
+11996000000  05071c   BS-15 / BS102 (11.996000 GHz)
+11727480000  0400e2   BS-01 (11.727480 GHz)
+12731000000  07d4e2   CS-110 (12.731000 GHz)

@@ -1,0 +1,9 @@
+[package]
+name = "xit-server"
+version = "0.2.0"
+edition = "2021"
+publish = false
+description = "XIT-SQR100 control server: CLI, device actor, status snapshot, HTTP control API, streaming fan-out and the browser client page"
+
+[dependencies]
+xit-sys = { path = "../xit-sys" }

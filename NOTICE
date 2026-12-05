@@ -1,0 +1,33 @@
+xit-sqr100 — third-party notices
+
+This project is licensed under the Apache License 2.0 (see LICENSE).
+The components below are used under their own licenses.
+
+FFmpeg 6.1.2 (libavcodec, libavutil)
+  License: LGPL-2.1-or-later.
+  The WebAssembly player core in wasm-player/ is built from the FFmpeg
+  sources in the LGPL configuration (no GPL components are enabled).
+  The sources are not vendored in this repository; the build scripts
+  under wasm-player/src/ download the official release tarball from
+  https://ffmpeg.org/releases/ and verify its SHA-256 before building.
+
+hls.js
+  License: Apache License 2.0 (see server/xit-server/assets/hls.js.LICENSE).
+  A minified build is bundled at server/xit-server/assets/hls.min.js
+  for the server's optional HLS stage.
+
+libusb-1.0
+  License: LGPL-2.1-or-later.
+  Linked dynamically as a system library; not included in this
+  repository.
+
+FSRCNN super-resolution model
+  The weights in wasm-player/weights/fsrcnn_s_2x.json are the published
+  model from "Accelerating the Super-Resolution Convolutional Neural
+  Network" (Dong et al., ECCV 2016), converted to JSON.
+
+Rust crates used by the wasm-player glue
+(wasm-bindgen, wasm-bindgen-futures, js-sys, web-sys, serde, serde_json)
+  Licenses: MIT / Apache License 2.0 (dual-licensed upstream).
+  The server itself (server/) uses no third-party Rust crates; see
+  server/DEPENDENCIES.md.

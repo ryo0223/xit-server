@@ -1,0 +1,23 @@
+# xit-ts-recv — X390 receiver for Pi-side `--record-sink tcp://X390:9100`.
+# Lands `<id>.ts` in `--dir` and notifies the local X390 xit-server over
+# loopback (`--notify-port 8077`) on EOF so orphan/crash streams still convert.
+#
+# Install (X390):
+#   sudo install -m 0755 ts-recv /usr/local/bin/ts-recv
+#   sudo install -m 0644 packaging/xit-ts-recv.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now xit-ts-recv
+
+[Unit]
+Description=XIT-SQR100 X390 TS recording receiver (ts-recv)
+After=network-online.target xit-x390-worker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/ts-recv --listen 0.0.0.0:9100 --dir /var/lib/xit/recordings --notify-port 8077
+User=xit
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

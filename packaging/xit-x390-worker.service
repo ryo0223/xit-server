@@ -1,0 +1,25 @@
+# xit-x390-worker — X390 ingest, CMINC analysis, and VAAPI conversion worker.
+# Runs with Nice=10 so live viewing on the X390 is never starved.
+# The service listens on 0.0.0.0:8077: NO authentication and NO TLS: keep the port on a trusted home network.
+#
+# Install (X390):
+#   sudo install -m 0755 xit-server /usr/local/bin/xit-server
+#   # /usr/local/bin/xit-vaapi-wrap is operator-provided (review F10).
+#   sudo install -m 0644 packaging/xit-x390-worker.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now xit-x390-worker
+
+[Unit]
+Description=XIT-SQR100 X390 recording ingest and VAAPI conversion worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/xit-server --backend fake --no-init --listen 0.0.0.0:8077 --hls off --recordings-dir /var/lib/xit/recordings --record-cmd /usr/local/bin/xit-vaapi-wrap --ingest-sweep
+User=xit
+Nice=10
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
